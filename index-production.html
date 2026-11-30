@@ -380,7 +380,7 @@
             </div>
 
             <!-- 頁籤 1：作業/考卷進度總覽 -->
-            <div id="teacherTasksTab" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="teacherTasksTab" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden pb-24">
                 <div id="taskFilterBar" class="p-3 sm:p-4 border-b border-slate-200 bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                     <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center shrink-0">
                         <i class="fa-solid fa-list-check text-indigo-600 mr-2"></i> 全班進度管控與審核
@@ -430,7 +430,7 @@
                 </div>
 
                 <!-- 批次審核操作列（有勾選時才顯示） -->
-                <div id="reviewBatchBar" class="hidden px-3 sm:px-4 py-2.5 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center gap-2 text-xs">
+                <div id="reviewBatchBar" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[min(760px,calc(100vw-1rem))] bg-indigo-50/95 backdrop-blur border-2 border-indigo-300 rounded-2xl shadow-xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs">
                     <span class="font-extrabold text-indigo-800"><i class="fa-solid fa-square-check mr-1"></i>已選 <span id="reviewSelectedCount">0</span> 項</span>
                     <span class="text-slate-500">批次設為：</span>
                     <button type="button" onclick="batchUpdateTaskStatus('未完成')" class="px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-white hover:bg-amber-600">未完成</button>
@@ -3118,6 +3118,19 @@ function updateQuickStudentBar_() {
         show = filterBar.getBoundingClientRect().bottom < (hdr ? hdr.offsetHeight : 0);   // 篩選列已捲到頂端導覽列後面
     }
     bar.classList.toggle("hidden", !show);
+    layoutFloatingBars_();
+}
+
+/* 批次審核列（已選 N 項／批次設為…）固定在畫面底部；快速換列也出現時，往上疊在它上面 */
+function layoutFloatingBars_() {
+    const batch = document.getElementById("reviewBatchBar");
+    if (!batch) return;
+    const tab = document.getElementById("teacherTasksTab");
+    const inTasks = !!tab && tab.getClientRects().length > 0 && currentRole === "teacher" && isTeacherLoggedIn;
+    batch.classList.toggle("hidden", !(inTasks && selectedReviewIds.size > 0));
+    const quick = document.getElementById("quickStudentBar");
+    const quickShown = !!quick && !quick.classList.contains("hidden");
+    batch.style.bottom = quickShown ? (quick.offsetHeight + 20) + "px" : "";
 }
 
 // 學生管理的「選學生」下拉：只列出符合目前所選學校、年級的學生
@@ -4263,11 +4276,10 @@ let selectedReviewIds = new Set();
 let visibleReviewIds = [];
 
 function updateReviewBatchBar() {
-    const bar = document.getElementById("reviewBatchBar");
     const count = selectedReviewIds.size;
     const countEl = document.getElementById("reviewSelectedCount");
     if (countEl) countEl.innerText = count;
-    if (bar) bar.classList.toggle("hidden", count === 0);
+    layoutFloatingBars_();
 
     const all = document.getElementById("reviewSelectAll");
     if (all) {

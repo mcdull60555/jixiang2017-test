@@ -145,8 +145,9 @@
         const rows = d.list.map(r => `
             <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
                 <div><p class="font-bold text-slate-800">${["🥇", "🥈", "🥉"][r.rank - 1] || ""} ${escHtml_(r.name)}
-                    <span class="font-normal text-slate-500">${r.done}/${r.total}</span></p>
-                    <p class="${r.base ? "text-emerald-700" : "text-slate-400"}">${r.base ? `${r.base} 點${r.mult > 1 ? `（寶箱 ×${r.mult}）` : !r.claimed && !r.given ? "（未開寶箱）" : ""}${r.bonus ? ` ＋ 分組 ${r.bonus} 點` : ""}` : r.done < r.total ? "未達 100%" : ""}${r.oldOverdue && !r.given ? `<span class="text-rose-600">${r.done < r.total ? "・" : ""}舊欠項 ${r.oldOverdue} 項，不發</span>` : ""}</p></div>
+                    <span class="font-normal text-slate-500">${r.done}/${r.total}</span>
+                    <span class="font-normal ${r.claimed ? "text-amber-600" : "text-slate-400"}">${r.claimed ? "🎁 已開寶箱" : "未開寶箱"}</span></p>
+                    <p class="${r.base ? "text-emerald-700" : "text-slate-400"}">${r.base ? `${r.base} 點${r.mult > 1 ? `（加乘 ×${r.mult}）` : ""}${r.bonus ? ` ＋ 分組 ${r.bonus} 點` : ""}` : r.done < r.total ? "未達 100%" : ""}${r.oldOverdue && !r.given ? `<span class="text-rose-600">${r.done < r.total ? "・" : ""}舊欠項 ${r.oldOverdue} 項，不發</span>` : ""}</p></div>
                 ${r.base ? `<button type="button" data-id="${escHtml_(r.id)}" data-given="${r.given ? 1 : ""}" class="givePts shrink-0 px-3 py-1.5 rounded-lg font-bold ${r.given ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"}">${r.given ? "✓ 已發（取消）" : "發放"}</button>` : ""}
             </div>`).join("");
         box.classList.remove("hidden");

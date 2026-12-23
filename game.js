@@ -5,6 +5,7 @@
     const art = (n, cls) => `<img src="assets/game/${n}.png" alt="" class="${cls}" style="image-rendering:pixelated">`;
     const MONSTERS = ["小青龍", "獨眼泡泡", "紅帽菇菇", "藍海章魚", "青苔石巨人", "火尾狐", "企鵝王", "魔法幽靈"];
     const PRIZES = [[3, "prize-star", "見習勇者", "星星徽章"], [6, "prize-mask", "怪物獵人", "神祕面具"], [10, "prize-cape", "傳說英雄", "黃金披風"]];
+    const NEED = 20, WEEK_MAX = 10;   // 20 片開一隻；每個寶箱最多 10 片
     const monsterOf = week => Math.floor(Date.parse(week) / 6048e5) % MONSTERS.length;
     let lastKey = "", lastAt = 0, busy = false;
 
@@ -31,11 +32,23 @@
             `<div class="text-center rounded-lg border border-slate-100 bg-amber-50/40 p-1 ${d.level >= lv ? "" : "opacity-30 grayscale"}">${art("gear-" + key, "h-9 w-full object-contain")}<div class="text-[10px] text-slate-500">${d.level >= lv ? name : "Lv." + lv}</div></div>`).join("");
         const jobName = (JOBS.find(j => j[0] === d.job) || [0, "見習生"])[1];
         const look = d.look || "boy", mine = !isTeacherLoggedIn;
-        const got = {};
-        (d.cards || []).forEach(w => { const i = monsterOf(w); got[i] = (got[i] || 0) + 1; });
+        // 碎片依寶箱先後累加，滿 NEED 片開出當週的王；已經有了就開下一隻
+        const got = {}; let shards = 0, open = 0;
+        (d.cards || []).forEach(c => {
+            shards += Math.min(c.hits, WEEK_MAX);
+            while (shards >= NEED && open < MONSTERS.length) {
+                let i = monsterOf(c.week);
+                while (got[i]) i = (i + 1) % MONSTERS.length;
+                got[i] = true; open++; shards -= NEED;
+            }
+        });
+        const full = open >= MONSTERS.length;
+        const shardBar = full ? `<p class="text-[11px] text-emerald-600 font-bold mb-1">圖鑑全部收集完成！</p>` : `
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${shards / NEED * 100}%"></div></div>
+            <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　領寶箱時，那週打幾下拿幾片（最多 ${WEEK_MAX}）</p>`;
         const title = PRIZES.filter(p => d.trophies >= p[0]).pop();
-        const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑 ${Object.keys(got).length}/${MONSTERS.length}</p>
-            <div class="grid grid-cols-4 gap-1">${MONSTERS.map((n, i) => `<div class="rounded-lg border border-slate-100 p-1 text-center">${art("mon-" + i, "h-10 mx-auto object-contain" + (got[i] ? "" : " brightness-0 opacity-20"))}<div class="text-[10px] text-slate-500">${got[i] ? n + (got[i] > 1 ? "×" + got[i] : "") : "？？？"}</div></div>`).join("")}</div></div>
+        const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑 ${open}/${MONSTERS.length}</p>${shardBar}
+            <div class="grid grid-cols-4 gap-1">${MONSTERS.map((n, i) => `<div class="rounded-lg border border-slate-100 p-1 text-center">${art("mon-" + i, "h-10 mx-auto object-contain" + (got[i] ? "" : " brightness-0 opacity-20"))}<div class="text-[10px] text-slate-500">${got[i] ? n : "？？？"}</div></div>`).join("")}</div></div>
             <div><p class="text-[11px] font-bold text-slate-600 mb-1">寶箱累積獎勵</p>
             <div class="grid grid-cols-3 gap-1">${PRIZES.map(([need, img, t, item]) => `<div class="rounded-lg border p-1 text-center ${d.trophies >= need ? "border-amber-400 bg-amber-50" : "border-slate-100 opacity-40 grayscale"}">${art(img, "h-8 mx-auto object-contain")}<div class="text-[10px] font-bold text-slate-600">${item}</div><div class="text-[10px] text-slate-500">${d.trophies >= need ? "稱號：" + t : need + " 個寶箱"}</div></div>`).join("")}</div></div>`;
         let pick = "";
@@ -53,7 +66,7 @@
             if (!w.hp) return `<p class="text-xs text-slate-500">本週的王還沒出現（老師還沒派發項目）</p>`;
             const left = Math.max(w.hp - w.damage, 0), boss = monsterOf(w.weekStart);
             let foot;
-            if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 寶箱已領取</span>`;
+            if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 已領取 ${Math.min(w.mine, WEEK_MAX)} 片碎片</span>`;
             else if (w.canClaim) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
             else if (locked) foot = `<span class="text-rose-600 font-bold">🔒 寶箱鎖住了：先把拖欠的項目補完</span>`;
             else if (!w.mine) foot = `<span class="text-slate-500">至少完成 1 項，才能分寶箱</span>`;

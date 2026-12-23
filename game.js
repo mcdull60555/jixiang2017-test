@@ -1,7 +1,11 @@
 /* 基翔學習通（測試版）：冒險模式卡片。資料來自 game_state()，規則在 sql/phase_n_game.sql */
 (function () {
     const GEAR = [[1, "shoes", "鞋子"], [2, "weapon", "武器"], [3, "top", "上衣"], [4, "pants", "下身"], [5, "hat", "帽子"], [6, "gloves", "手套"], [7, "cape", "披風"], [15, "face", "臉飾"]];
-    const JOBS = [["sword", "劍士"], ["mage", "法師"], ["archer", "弓箭手"], ["thief", "盜賊"], ["pirate", "海盜"], ["support", "支援者"]];
+    const JOBS = [["sword", "劍士", "近戰物理坦克與輸出，血高防厚。"],
+        ["support", "服事", "團隊核心治療與輔助，提供補血與增益狀態。"],
+        ["mage", "魔法師", "遠程屬性魔法輸出，擅長大範圍法術轟炸，群體刷怪效率極快。"],
+        ["thief", "盜賊", "高攻速、高迴避的近戰刺客型角色，主打單體連擊與暴擊爆發。"],
+        ["archer", "弓箭手", "遠程物理輸出，射程遠、攻速快。"]];
     const art = (n, cls) => `<img src="assets/game/${n}.png?v=3" alt="" class="${cls}">`;
     const MONSTERS = ["小青龍", "獨眼泡泡", "紅帽菇菇", "藍海章魚", "青苔石巨人", "火尾狐", "企鵝王", "魔法幽靈",
         "紅蟹騎士", "河豚球球", "珊瑚海龜", "圍巾雪人", "小白熊", "雪鴞博士", "紫翼蝙蝠", "南瓜怪"];
@@ -68,6 +72,7 @@
         const into = Math.round(d.xpInto / d.xpNeed * 100), locked = d.overdue.length > 0;
         const gear = GEAR.map(([lv, key, name]) =>
             `<div class="text-center rounded-lg border border-slate-100 bg-amber-50/40 p-1 ${d.level >= lv ? "" : "opacity-30 grayscale"}">${art("gear-" + key, "h-9 w-full object-contain")}<div class="text-[10px] text-slate-500">${d.level >= lv ? name : "Lv." + lv}</div></div>`).join("");
+        if (!JOBS.some(j => j[0] === d.job)) d.job = null;
         const jobName = (JOBS.find(j => j[0] === d.job) || [0, "見習生"])[1];
         const look = d.look || "boy", mine = !isTeacherLoggedIn;
         // 碎片依寶箱先後累加，滿 NEED 片開出當週的王；已經有了就開下一隻
@@ -103,8 +108,8 @@
         let pick = "";
         if (!d.job) {
             const can = mine && d.level >= 10;
-            pick = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">${d.level >= 10 ? "可以轉職了！選一個職業（選了不能改）" : "Lv.10 轉職"}</p>
-                <div class="grid grid-cols-3 gap-1">${JOBS.map(([k, n]) => `<button type="button" data-job="${k}" ${can ? "" : "disabled"} class="gameJob rounded-lg border p-1 ${can ? "border-amber-400 bg-amber-50" : "border-slate-100 " + (d.level >= 10 ? "" : "opacity-40 grayscale")}">${art(`job-${k}-${look}`, "h-14 mx-auto object-contain")}<span class="text-[10px] text-slate-600">${n}</span></button>`).join("")}</div></div>`;
+            pick = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">${d.level >= 10 ? "可以一轉了！選一個職業（選了不能改）" : "Lv.10 一轉"}</p>
+                <div class="space-y-1">${JOBS.map(([k, n, about]) => `<button type="button" data-job="${k}" data-name="${n}" ${can ? "" : "disabled"} class="gameJob w-full flex items-center gap-2 text-left rounded-lg border p-1.5 ${can ? "border-amber-400 bg-amber-50" : "border-slate-100 " + (d.level >= 10 ? "" : "opacity-60 grayscale")}">${art(`job-${k}-${look}`, "h-14 w-14 shrink-0 object-contain")}<span class="min-w-0"><span class="block text-xs font-bold text-slate-700">${n}</span><span class="block text-[10px] text-slate-500">${about}</span></span></button>`).join("")}</div></div>`;
         }
         const hero = `<div class="rounded-xl bg-gradient-to-b from-sky-100 to-lime-100 p-3 text-center">
             ${art(d.job ? `job-${d.job}-${look}` : "novice-" + look, "h-28 mx-auto object-contain")}
@@ -158,7 +163,7 @@
         };
         box.querySelectorAll(".gameLook").forEach(b => b.onclick = () => setHero(b.dataset.look, null));
         box.querySelectorAll(".gameJob").forEach(b => b.onclick = () => {
-            if (confirm(`確定轉職成「${b.innerText.trim()}」？選了就不能改喔`)) setHero(null, b.dataset.job);
+            if (confirm(`確定轉職成「${b.dataset.name}」？選了就不能改喔`)) setHero(null, b.dataset.job);
         });
         box.querySelectorAll(".gameClaim").forEach(b => b.onclick = async () => {
             b.disabled = true;

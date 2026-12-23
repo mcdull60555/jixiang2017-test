@@ -3,7 +3,9 @@
     const GEAR = [[1, "shoes", "鞋子"], [2, "weapon", "武器"], [3, "top", "上衣"], [4, "pants", "下身"], [5, "hat", "帽子"], [6, "gloves", "手套"], [7, "cape", "披風"], [15, "face", "臉飾"]];
     const JOBS = [["sword", "劍士"], ["mage", "法師"], ["archer", "弓箭手"], ["thief", "盜賊"], ["pirate", "海盜"], ["support", "支援者"]];
     const art = (n, cls) => `<img src="assets/game/${n}.png" alt="" class="${cls}" style="image-rendering:pixelated">`;
-    const BOSS = ["🐲", "👾", "🦖", "🐙", "👹"];
+    const MONSTERS = ["小青龍", "獨眼泡泡", "紅帽菇菇", "藍海章魚", "青苔石巨人", "火尾狐", "企鵝王", "魔法幽靈"];
+    const PRIZES = [[3, "prize-star", "見習勇者", "星星徽章"], [6, "prize-mask", "怪物獵人", "神祕面具"], [10, "prize-cape", "傳說英雄", "黃金披風"]];
+    const monsterOf = week => Math.floor(Date.parse(week) / 6048e5) % MONSTERS.length;
     let lastKey = "", lastAt = 0, busy = false;
 
     window.renderGameCard_ = async function (force) {
@@ -29,6 +31,13 @@
             `<div class="text-center rounded-lg border border-slate-100 bg-amber-50/40 p-1 ${d.level >= lv ? "" : "opacity-30 grayscale"}">${art("gear-" + key, "h-9 w-full object-contain")}<div class="text-[10px] text-slate-500">${d.level >= lv ? name : "Lv." + lv}</div></div>`).join("");
         const jobName = (JOBS.find(j => j[0] === d.job) || [0, "見習生"])[1];
         const look = d.look || "boy", mine = !isTeacherLoggedIn;
+        const got = {};
+        (d.cards || []).forEach(w => { const i = monsterOf(w); got[i] = (got[i] || 0) + 1; });
+        const title = PRIZES.filter(p => d.trophies >= p[0]).pop();
+        const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑 ${Object.keys(got).length}/${MONSTERS.length}</p>
+            <div class="grid grid-cols-4 gap-1">${MONSTERS.map((n, i) => `<div class="rounded-lg border border-slate-100 p-1 text-center">${art("mon-" + i, "h-10 mx-auto object-contain" + (got[i] ? "" : " brightness-0 opacity-20"))}<div class="text-[10px] text-slate-500">${got[i] ? n + (got[i] > 1 ? "×" + got[i] : "") : "？？？"}</div></div>`).join("")}</div></div>
+            <div><p class="text-[11px] font-bold text-slate-600 mb-1">寶箱累積獎勵</p>
+            <div class="grid grid-cols-3 gap-1">${PRIZES.map(([need, img, t, item]) => `<div class="rounded-lg border p-1 text-center ${d.trophies >= need ? "border-amber-400 bg-amber-50" : "border-slate-100 opacity-40 grayscale"}">${art(img, "h-8 mx-auto object-contain")}<div class="text-[10px] font-bold text-slate-600">${item}</div><div class="text-[10px] text-slate-500">${d.trophies >= need ? "稱號：" + t : need + " 個寶箱"}</div></div>`).join("")}</div></div>`;
         let pick = "";
         if (!d.job) {
             const can = mine && d.level >= 10;
@@ -37,12 +46,12 @@
         }
         const hero = `<div class="rounded-xl bg-gradient-to-b from-sky-100 to-lime-100 p-3 text-center">
             ${art(d.job ? "job-" + d.job : "novice-" + look, "h-28 mx-auto object-contain")}
-            <p class="text-xs font-bold text-slate-700 mt-1">${jobName}</p>
+            <p class="text-xs font-bold text-slate-700 mt-1">${title ? "【" + title[2] + "】" : ""}${jobName}</p>
             ${!d.job && mine ? `<div class="flex justify-center gap-2 mt-1">${[["boy", "男生"], ["girl", "女生"]].map(([k, n]) => `<button type="button" data-look="${k}" class="gameLook text-[11px] px-3 py-1 rounded-full ${look === k ? "bg-indigo-600 text-white" : "bg-white text-slate-600"}">${n}</button>`).join("")}</div>` : ""}</div>`;
         const weeks = d.weeks.map((w, i) => {
             if (i === 1 && !(w.open && w.hp)) return "";
             if (!w.hp) return `<p class="text-xs text-slate-500">本週的王還沒出現（老師還沒派發項目）</p>`;
-            const left = Math.max(w.hp - w.damage, 0), boss = BOSS[Math.floor(Date.parse(w.weekStart) / 6048e5) % BOSS.length];
+            const left = Math.max(w.hp - w.damage, 0), boss = monsterOf(w.weekStart);
             let foot;
             if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 寶箱已領取</span>`;
             else if (w.canClaim) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
@@ -51,7 +60,8 @@
             else if (left) foot = `<span class="text-slate-500">打倒後，週五到下週三可以領寶箱</span>`;
             else foot = `<span class="text-slate-500">王倒下了！週五開放領寶箱</span>`;
             return `<div class="border border-slate-200 rounded-xl p-3 space-y-2">
-                <div class="flex justify-between text-xs font-bold text-slate-700"><span>${i ? "上週" : "本週"}全班打王 ${left ? boss : "💥"}</span><span>${left ? `血量 ${left}/${w.hp}` : "已打倒"}</span></div>
+                <div class="flex justify-between text-xs font-bold text-slate-700"><span>${i ? "上週" : "本週"}全班打王：${MONSTERS[boss]}</span><span>${left ? `血量 ${left}/${w.hp}` : "已打倒"}</span></div>
+                ${art("mon-" + boss, "h-16 mx-auto object-contain" + (left ? "" : " grayscale opacity-50"))}
                 <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-rose-500" style="width:${left / w.hp * 100}%"></div></div>
                 <div class="flex justify-between items-center gap-2 text-xs"><span class="text-slate-500">你打了 ${w.mine} 下</span>${foot}</div></div>`;
         }).join("");
@@ -62,7 +72,7 @@
             <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ 冒險模式 Lv.${d.level}</h3><span class="text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span></div>
             ${hero}
             <div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${into}%"></div></div><p class="text-[10px] text-slate-500 mt-1">再 ${100 - into} 經驗值升級</p></div>
-            <div class="grid grid-cols-4 gap-1">${gear}</div>${pick}${list}${weeks}`;
+            <div class="grid grid-cols-4 gap-1">${gear}</div>${pick}${list}${weeks}${book}`;
         const setHero = async (look, job) => {
             const { error } = await sb.rpc("game_set_hero", { p_class: cls, p_look: look, p_job: job });
             if (error) alert("儲存失敗：" + error.message);

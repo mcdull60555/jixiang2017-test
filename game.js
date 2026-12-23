@@ -43,23 +43,28 @@
         const look = d.look || "boy", mine = !isTeacherLoggedIn;
         // 碎片依寶箱先後累加，滿 NEED 片開出當週的王；已經有了就開下一隻
         const got = {}; let shards = 0, open = 0;
+        const themeOf = i => THEMES.findIndex(t => t[2].includes(i));
+        const seen = new Set();   // 只公開打過王的主題，之後的主題不預告
         (d.cards || []).forEach(c => {
             shards += Math.min(c.hits, WEEK_MAX);
+            const boss = monsterOf(c.week);
+            seen.add(themeOf(boss));
             while (shards >= NEED && open < MONSTERS.length) {
-                let i = monsterOf(c.week);
-                while (got[i]) i = ORDER[(ORDER.indexOf(i) + 1) % ORDER.length];
+                const i = [boss, ...THEMES[themeOf(boss)][2], ...[...seen].flatMap(t => THEMES[t][2])].find(x => !got[x]);
+                if (i === undefined) break;   // 已出現的主題都收齊了，碎片先存著
                 got[i] = true; open++; shards -= NEED;
             }
         });
         const full = open >= MONSTERS.length;
         const shardBar = full ? `<p class="text-[11px] text-emerald-600 font-bold mb-1">圖鑑全部收集完成！</p>` : `
-            <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${shards / NEED * 100}%"></div></div>
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${Math.min(shards / NEED, 1) * 100}%"></div></div>
             <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　領寶箱時，那週打幾下拿幾片（最多 ${WEEK_MAX}）</p>`;
         const title = PRIZES.filter(p => d.trophies >= p[0]).pop();
-        const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑 ${open}/${MONSTERS.length}</p>${shardBar}
-            ${THEMES.map(([name, title, ids]) => {
+        const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑　已收集 ${open} 隻</p>${shardBar}
+            ${THEMES.map(([name, title, ids], t) => {
                 const n = ids.filter(i => got[i]).length;
                 const now = ids.includes(monsterOf((d.weeks || [])[0]?.weekStart || Date.now()));
+                if (!now && !seen.has(t)) return "";
                 return `<details class="rounded-lg border ${n === ids.length ? "border-amber-400 bg-amber-50" : "border-slate-200"} p-1.5 mb-1"${now ? " open" : ""}>
                     <summary class="text-[11px] font-bold text-slate-600 cursor-pointer">${name}　${n}/${ids.length}${n === ids.length ? `　🏅${title}` : ""}</summary>
                     <div class="grid grid-cols-4 gap-1 mt-1">${ids.map(i => `<div class="rounded-lg border border-slate-100 p-1 text-center">${art("mon-" + i, "h-10 mx-auto object-contain" + (got[i] ? "" : " brightness-0 opacity-20"))}<div class="text-[10px] text-slate-500">${got[i] ? MONSTERS[i] : "？？？"}</div></div>`).join("")}</div></details>`;

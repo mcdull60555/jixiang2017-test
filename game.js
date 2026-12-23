@@ -18,21 +18,48 @@
     const shardsOf = c => c && c.total ? Math.round(WEEK_MAX * c.done / c.total) : 0;
     const MULTS = [[15, 1.3], [10, 1.2], [5, 1.1]];   // 要跟 sql/phase_s_balance.sql 的 game_mult 一致
     const monsterOf = week => ORDER[Math.floor(Date.parse(week) / 6048e5) % ORDER.length];
-    let lastKey = "", lastAt = 0, busy = false;
+    let lastKey = "", lastAt = 0, busy = false, openSid = null;   // openSid＝目前打開角色視窗的學生
+
+    // 角色內容放在彈出視窗，點學生端頭像才打開
+    function showPanel(box) {
+        const on = !!openSid && openSid === loggedInStudentId;
+        box.classList.toggle("hidden", !on);
+        document.body.style.overflow = on ? "hidden" : "";
+    }
+    function setAvatar(box, d) {
+        const av = document.getElementById("studentAvatarContainer");
+        if (!av) return;
+        let tag = document.getElementById("gameAvatarTag");
+        if (!d) { av.onclick = null; av.style.cursor = ""; if (tag) tag.remove(); openSid = null; showPanel(box); return; }
+        if (!tag) {
+            tag = document.createElement("div");
+            tag.id = "gameAvatarTag";
+            tag.className = "absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-400 text-slate-900 text-[10px] font-black rounded-full px-1.5 shadow cursor-pointer";
+            av.parentElement.appendChild(tag);
+        }
+        tag.textContent = `${d.weeks.some(w => w.canClaim) ? "🎁" : "⚔️"} Lv.${d.level}`;
+        av.style.cursor = "pointer";
+        av.onclick = tag.onclick = () => { openSid = loggedInStudentId; showPanel(box); window.renderGameCard_(true); };
+    }
+    // 登出或換人時把視窗收掉
+    setInterval(() => {
+        const box = document.getElementById("gameCard");
+        if (box && openSid && openSid !== loggedInStudentId) { openSid = null; showPanel(box); }
+    }, 1000);
 
     window.renderGameCard_ = async function (force) {
         const box = document.getElementById("gameCard");
         const sid = loggedInStudentId;
         if (!box || !sid || busy) return;
         const cls = currentViewClass_() || (window.appData.tasks.find(t => t.studentId === sid) || {}).classId;
-        if (!cls) { box.classList.add("hidden"); return; }
+        if (!cls) { setAvatar(box, null); return; }
         const key = sid + cls + window.appData.tasks.filter(t => t.studentId === sid).map(t => t.id + t.teacherStatus + t.studentChecked).join();
         if (!force && key === lastKey && Date.now() - lastAt < 60000) return;
         busy = true;
         const { data, error } = await sb.rpc("game_state", { p_student_id: sid, p_class: cls });
         busy = false;
         if (sid !== loggedInStudentId) return;
-        if (error) { box.classList.add("hidden"); console.warn("game_state", error.message); return; }
+        if (error) { setAvatar(box, null); console.warn("game_state", error.message); return; }
         lastKey = key; lastAt = Date.now();
         draw(box, cls, data);
     };
@@ -102,16 +129,22 @@
         }).join("");
         const list = locked ? `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700"><p class="font-bold">拖欠中 ${d.overdue.length} 項</p>${d.overdue.slice(0, 5).map(t =>
             `<p>・${escHtml_(t.date.slice(5))} ${escHtml_(t.subject)} ${escHtml_(t.title)}${t.status === "待訂正" ? "（待訂正）" : ""}</p>`).join("")}${d.overdue.length > 5 ? "<p>…</p>" : ""}</div>` : "";
-        box.classList.remove("hidden");
-        box.innerHTML = `
-            <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ 冒險模式 Lv.${d.level}</h3><span class="text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span></div>
+        if (box.parentElement !== document.body) document.body.appendChild(box);
+        box.className = "fixed inset-0 z-[9000] bg-slate-900/60 overflow-y-auto p-3";
+        box.innerHTML = `<div class="bg-white rounded-xl p-3 sm:p-4 shadow-xl space-y-3 max-w-md mx-auto">
+            <div class="flex justify-between items-center gap-2"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ 職業 Lv.${d.level}</h3><span class="ml-auto text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span><button type="button" class="gameClose w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button></div>
             ${hero}
             <div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${into}%"></div></div><p class="text-[10px] text-slate-500 mt-1">再 ${d.xpNeed - d.xpInto} 經驗值升級</p></div>
             <div class="rounded-lg bg-amber-50 border border-amber-200 px-2 py-1.5 text-[11px] text-amber-700">${(() => {
                 const now = (MULTS.find(m => d.level >= m[0]) || [1, 1])[1], next = [...MULTS].reverse().find(m => d.level < m[0]);
                 return `🎟️ 寶箱點數加乘 <b>×${now}</b>${next ? `（Lv.${next[0]} 變 ×${next[1]}）` : "（最高）"}<br>上週 KPI 100% 並開寶箱，500 點才會加乘`;
             })()}</div>
-            <div class="grid grid-cols-4 gap-1">${gear}</div>${pick}${list}${weeks}${book}`;
+            <div class="grid grid-cols-4 gap-1">${gear}</div>${pick}${list}${weeks}${book}</div>`;
+        setAvatar(box, d);
+        showPanel(box);
+        const close = () => { openSid = null; showPanel(box); };
+        box.querySelector(".gameClose").onclick = close;
+        box.onclick = ev => { if (ev.target === box) close(); };
         const setHero = async (look, job) => {
             const { error } = await sb.rpc("game_set_hero", { p_class: cls, p_look: look, p_job: job });
             if (error) alert("儲存失敗：" + error.message);

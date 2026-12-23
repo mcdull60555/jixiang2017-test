@@ -151,12 +151,12 @@
                 <span class="shrink-0 ${r.given ? "text-slate-400" : "text-emerald-700"}">${r.base}${r.mult > 1 ? `<span class="text-amber-600">(×${r.mult})</span>` : ""}${r.bonus ? ` ＋組${r.bonus}` : ""}</span>
                 <button type="button" data-id="${escHtml_(r.id)}" data-given="${r.given ? 1 : ""}" class="givePts shrink-0 w-14 py-1 rounded-md font-bold ${r.given ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"}">${r.given ? "✓已發" : "發放"}</button>
             </div>`).join("");
-        const others = rest.length ? `<details class="border-t border-slate-100 pt-1"><summary class="text-[11px] text-slate-500 cursor-pointer">不發點 ${rest.length} 人</summary>
-            ${rest.map(r => `<p class="text-[11px] text-slate-500 py-0.5">${escHtml_(r.name)}${r.claimed ? " 🎁" : ""}　${r.done}/${r.total}${r.oldOverdue ? `<span class="text-rose-600">　舊欠 ${r.oldOverdue} 項</span>` : ""}</p>`).join("")}</details>` : "";
+        const others = rest.length ? `<details class="border-t border-slate-100 pt-1"><summary class="text-[11px] text-slate-500 cursor-pointer">不發點 ${rest.length} 人</summary><div class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            ${rest.map(r => `<p class="text-[11px] text-slate-500 py-0.5">${escHtml_(r.name)}${r.claimed ? " 🎁" : ""}　${r.done}/${r.total}${r.oldOverdue ? `<span class="text-rose-600">　舊欠 ${r.oldOverdue} 項</span>` : ""}</p>`).join("")}</div></details>` : "";
         box.classList.remove("hidden");
         box.innerHTML = `<details${pOpen ? " open" : ""}><summary class="cursor-pointer font-bold text-slate-800 text-sm">🎟️ 上週發點（${escHtml_(d.weekStart.slice(5))} 起）
                 <span class="font-normal text-xs ${todo.length ? "text-indigo-600" : "text-slate-500"}">${todo.length ? `待發 ${todo.length} 人` : can.length ? "已發完" : "無人可發"}</span></summary>
-            <div class="mt-1">${rows}${others}${d.list.length ? `<p class="text-[10px] text-slate-400 pt-1">🎁＝已開寶箱　組＝分組點數</p>` : `<p class="text-xs text-slate-500">上週沒有派發項目</p>`}</div></details>`;
+            <div class="mt-1"><div class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${rows}</div>${others}${d.list.length ? `<p class="text-[10px] text-slate-400 pt-1">🎁＝已開寶箱　組＝分組點數</p>` : `<p class="text-xs text-slate-500">上週沒有派發項目</p>`}</div></details>`;
         box.querySelector("details").addEventListener("toggle", ev => { pOpen = ev.target.open; });
         box.querySelectorAll(".givePts").forEach(b => b.onclick = async () => {
             b.disabled = true;

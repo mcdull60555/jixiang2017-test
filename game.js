@@ -1,6 +1,8 @@
 /* 基翔學習通（測試版）：冒險模式卡片。資料來自 game_state()，規則在 sql/phase_n_game.sql */
 (function () {
-    const GEAR = [[1, "🥾", "新手靴"], [2, "🗡️", "木劍"], [3, "🛡️", "盾牌"], [5, "🧢", "冒險帽"], [7, "🏹", "長弓"], [10, "🧥", "披風"], [15, "👑", "王者之冠"]];
+    const GEAR = [[1, "shoes", "鞋子"], [2, "weapon", "武器"], [3, "top", "上衣"], [4, "pants", "下身"], [5, "hat", "帽子"], [6, "gloves", "手套"], [7, "cape", "披風"], [15, "face", "臉飾"]];
+    const JOBS = [["sword", "劍士"], ["mage", "法師"], ["archer", "弓箭手"], ["thief", "盜賊"], ["pirate", "海盜"], ["support", "支援者"]];
+    const art = (n, cls) => `<img src="assets/game/${n}.png" alt="" class="${cls}" style="image-rendering:pixelated">`;
     const BOSS = ["🐲", "👾", "🦖", "🐙", "👹"];
     let lastKey = "", lastAt = 0, busy = false;
 
@@ -23,8 +25,20 @@
 
     function draw(box, cls, d) {
         const into = d.xp % 100, locked = d.overdue.length > 0;
-        const gear = GEAR.map(([lv, icon, name]) =>
-            `<div class="text-center w-12 ${d.level >= lv ? "" : "opacity-30 grayscale"}" title="${name}"><div class="text-2xl">${icon}</div><div class="text-[10px] text-slate-500">${d.level >= lv ? name : "Lv." + lv}</div></div>`).join("");
+        const gear = GEAR.map(([lv, key, name]) =>
+            `<div class="text-center rounded-lg border border-slate-100 bg-amber-50/40 p-1 ${d.level >= lv ? "" : "opacity-30 grayscale"}">${art("gear-" + key, "h-9 w-full object-contain")}<div class="text-[10px] text-slate-500">${d.level >= lv ? name : "Lv." + lv}</div></div>`).join("");
+        const jobName = (JOBS.find(j => j[0] === d.job) || [0, "見習生"])[1];
+        const look = d.look || "boy", mine = !isTeacherLoggedIn;
+        let pick = "";
+        if (!d.job) {
+            const can = mine && d.level >= 10;
+            pick = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">${d.level >= 10 ? "可以轉職了！選一個職業（選了不能改）" : "Lv.10 轉職"}</p>
+                <div class="grid grid-cols-3 gap-1">${JOBS.map(([k, n]) => `<button type="button" data-job="${k}" ${can ? "" : "disabled"} class="gameJob rounded-lg border p-1 ${can ? "border-amber-400 bg-amber-50" : "border-slate-100 " + (d.level >= 10 ? "" : "opacity-40 grayscale")}">${art("job-" + k, "h-14 mx-auto object-contain")}<span class="text-[10px] text-slate-600">${n}</span></button>`).join("")}</div></div>`;
+        }
+        const hero = `<div class="rounded-xl bg-gradient-to-b from-sky-100 to-lime-100 p-3 text-center">
+            ${art(d.job ? "job-" + d.job : "novice-" + look, "h-28 mx-auto object-contain")}
+            <p class="text-xs font-bold text-slate-700 mt-1">${jobName}</p>
+            ${!d.job && mine ? `<div class="flex justify-center gap-2 mt-1">${[["boy", "男生"], ["girl", "女生"]].map(([k, n]) => `<button type="button" data-look="${k}" class="gameLook text-[11px] px-3 py-1 rounded-full ${look === k ? "bg-indigo-600 text-white" : "bg-white text-slate-600"}">${n}</button>`).join("")}</div>` : ""}</div>`;
         const weeks = d.weeks.map((w, i) => {
             if (i === 1 && !(w.open && w.hp)) return "";
             if (!w.hp) return `<p class="text-xs text-slate-500">本週的王還沒出現（老師還沒派發項目）</p>`;
@@ -46,8 +60,18 @@
         box.classList.remove("hidden");
         box.innerHTML = `
             <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ 冒險模式 Lv.${d.level}</h3><span class="text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span></div>
+            ${hero}
             <div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${into}%"></div></div><p class="text-[10px] text-slate-500 mt-1">再 ${100 - into} 經驗值升級</p></div>
-            <div class="flex flex-wrap gap-1">${gear}</div>${list}${weeks}`;
+            <div class="grid grid-cols-4 gap-1">${gear}</div>${pick}${list}${weeks}`;
+        const setHero = async (look, job) => {
+            const { error } = await sb.rpc("game_set_hero", { p_class: cls, p_look: look, p_job: job });
+            if (error) alert("儲存失敗：" + error.message);
+            window.renderGameCard_(true);
+        };
+        box.querySelectorAll(".gameLook").forEach(b => b.onclick = () => setHero(b.dataset.look, null));
+        box.querySelectorAll(".gameJob").forEach(b => b.onclick = () => {
+            if (confirm(`確定轉職成「${b.innerText.trim()}」？選了就不能改喔`)) setHero(null, b.dataset.job);
+        });
         box.querySelectorAll(".gameClaim").forEach(b => b.onclick = async () => {
             b.disabled = true;
             const { error } = await sb.rpc("game_claim", { p_class: cls, p_week: b.dataset.week });

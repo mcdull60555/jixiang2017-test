@@ -141,18 +141,23 @@
         drawPoints(box, data);
     };
 
+    let pOpen = false;   // 名單預設收起，重畫時記住開合
     function drawPoints(box, d) {
-        const rows = d.list.map(r => `
-            <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
-                <div><p class="font-bold text-slate-800">${["🥇", "🥈", "🥉"][r.rank - 1] || ""} ${escHtml_(r.name)}
-                    <span class="font-normal text-slate-500">${r.done}/${r.total}</span>
-                    <span class="font-normal ${r.claimed ? "text-amber-600" : "text-slate-400"}">${r.claimed ? "🎁 已開寶箱" : "未開寶箱"}</span></p>
-                    <p class="${r.base ? "text-emerald-700" : "text-slate-400"}">${r.base ? `${r.base} 點${r.mult > 1 ? `（加乘 ×${r.mult}）` : ""}${r.bonus ? ` ＋ 分組 ${r.bonus} 點` : ""}` : r.done < r.total ? "未達 100%" : ""}${r.oldOverdue && !r.given ? `<span class="text-rose-600">${r.done < r.total ? "・" : ""}舊欠項 ${r.oldOverdue} 項，不發</span>` : ""}</p></div>
-                ${r.base ? `<button type="button" data-id="${escHtml_(r.id)}" data-given="${r.given ? 1 : ""}" class="givePts shrink-0 px-3 py-1.5 rounded-lg font-bold ${r.given ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"}">${r.given ? "✓ 已發（取消）" : "發放"}</button>` : ""}
+        const can = d.list.filter(r => r.base), rest = d.list.filter(r => !r.base);
+        const todo = can.filter(r => !r.given);
+        const rows = can.map(r => `
+            <div class="flex items-center gap-2 border-t border-slate-100 py-1 text-xs">
+                <span class="flex-1 min-w-0 truncate font-bold ${r.given ? "text-slate-400" : "text-slate-800"}">${["🥇", "🥈", "🥉"][r.rank - 1] || ""}${escHtml_(r.name)}${r.claimed ? " 🎁" : ""}</span>
+                <span class="shrink-0 ${r.given ? "text-slate-400" : "text-emerald-700"}">${r.base}${r.mult > 1 ? `<span class="text-amber-600">(×${r.mult})</span>` : ""}${r.bonus ? ` ＋組${r.bonus}` : ""}</span>
+                <button type="button" data-id="${escHtml_(r.id)}" data-given="${r.given ? 1 : ""}" class="givePts shrink-0 w-14 py-1 rounded-md font-bold ${r.given ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"}">${r.given ? "✓已發" : "發放"}</button>
             </div>`).join("");
+        const others = rest.length ? `<details class="border-t border-slate-100 pt-1"><summary class="text-[11px] text-slate-500 cursor-pointer">不發點 ${rest.length} 人</summary>
+            ${rest.map(r => `<p class="text-[11px] text-slate-500 py-0.5">${escHtml_(r.name)}${r.claimed ? " 🎁" : ""}　${r.done}/${r.total}${r.oldOverdue ? `<span class="text-rose-600">　舊欠 ${r.oldOverdue} 項</span>` : ""}</p>`).join("")}</details>` : "";
         box.classList.remove("hidden");
-        box.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base">🎟️ 上週發點名單（${escHtml_(d.weekStart.slice(5))} 起）</h3>`
-            + (rows || `<p class="text-xs text-slate-500">上週沒有派發項目</p>`);
+        box.innerHTML = `<details${pOpen ? " open" : ""}><summary class="cursor-pointer font-bold text-slate-800 text-sm">🎟️ 上週發點（${escHtml_(d.weekStart.slice(5))} 起）
+                <span class="font-normal text-xs ${todo.length ? "text-indigo-600" : "text-slate-500"}">${todo.length ? `待發 ${todo.length} 人` : can.length ? "已發完" : "無人可發"}</span></summary>
+            <div class="mt-1">${rows}${others}${d.list.length ? `<p class="text-[10px] text-slate-400 pt-1">🎁＝已開寶箱　組＝分組點數</p>` : `<p class="text-xs text-slate-500">上週沒有派發項目</p>`}</div></details>`;
+        box.querySelector("details").addEventListener("toggle", ev => { pOpen = ev.target.open; });
         box.querySelectorAll(".givePts").forEach(b => b.onclick = async () => {
             b.disabled = true;
             const { data, error } = await sb.rpc("game_points_give", { p_student_id: b.dataset.id, p_week: d.weekStart, p_given: !b.dataset.given });

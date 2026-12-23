@@ -2,7 +2,7 @@
 (function () {
     const GEAR = [[1, "shoes", "鞋子"], [2, "weapon", "武器"], [3, "top", "上衣"], [4, "pants", "下身"], [5, "hat", "帽子"], [6, "gloves", "手套"], [7, "cape", "披風"], [15, "face", "臉飾"]];
     const JOBS = [["sword", "劍士"], ["mage", "法師"], ["archer", "弓箭手"], ["thief", "盜賊"], ["pirate", "海盜"], ["support", "支援者"]];
-    const art = (n, cls) => `<img src="assets/game/${n}.png?v=2" alt="" class="${cls}" style="image-rendering:pixelated">`;
+    const art = (n, cls) => `<img src="assets/game/${n}.png?v=3" alt="" class="${cls}">`;
     const MONSTERS = ["小青龍", "獨眼泡泡", "紅帽菇菇", "藍海章魚", "青苔石巨人", "火尾狐", "企鵝王", "魔法幽靈",
         "紅蟹騎士", "河豚球球", "珊瑚海龜", "圍巾雪人", "小白熊", "雪鴞博士", "紫翼蝙蝠", "南瓜怪"];
     // 主題：[名稱, 集滿稱號, 怪物編號]。打王順序照這裡排，一個主題約打 4 週

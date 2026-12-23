@@ -141,10 +141,11 @@
         drawPoints(box, data);
     };
 
-    let pOpen = false;   // 名單預設收起，重畫時記住開合
+    let pOpen = false;   // 還有人沒發就攤開；發完收起，之後手動打開會記住
     function drawPoints(box, d) {
         const can = d.list.filter(r => r.base), rest = d.list.filter(r => !r.base);
         const todo = can.filter(r => !r.given);
+        if (todo.length) pOpen = false;
         const rows = can.map(r => `
             <div class="flex items-center gap-2 border-t border-slate-100 py-1 text-xs">
                 <span class="flex-1 min-w-0 truncate font-bold ${r.given ? "text-slate-400" : "text-slate-800"}">${["🥇", "🥈", "🥉"][r.rank - 1] || ""}${escHtml_(r.name)}${r.claimed ? " 🎁" : ""}</span>
@@ -154,10 +155,11 @@
         const others = rest.length ? `<details class="border-t border-slate-100 pt-1"><summary class="text-[11px] text-slate-500 cursor-pointer">不發點 ${rest.length} 人</summary><div class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             ${rest.map(r => `<p class="text-[11px] text-slate-500 py-0.5">${escHtml_(r.name)}${r.claimed ? " 🎁" : ""}　${r.done}/${r.total}${r.oldOverdue ? `<span class="text-rose-600">　舊欠 ${r.oldOverdue} 項</span>` : ""}</p>`).join("")}</div></details>` : "";
         box.classList.remove("hidden");
-        box.innerHTML = `<details${pOpen ? " open" : ""}><summary class="cursor-pointer font-bold text-slate-800 text-sm">🎟️ 上週發點（${escHtml_(d.weekStart.slice(5))} 起）
-                <span class="font-normal text-xs ${todo.length ? "text-indigo-600" : "text-slate-500"}">${todo.length ? `待發 ${todo.length} 人` : can.length ? "已發完" : "無人可發"}</span></summary>
+        box.innerHTML = `<details${todo.length || pOpen ? " open" : ""}><summary class="cursor-pointer font-bold text-slate-800 text-sm">🎟️ 上週發點（${escHtml_(d.weekStart.slice(5))} 起）
+                <span class="font-normal text-xs ${todo.length ? "text-indigo-600" : "text-slate-500"}">${todo.length ? `待發 ${todo.length} 人` : can.length ? "✓ 已全數發放" : "無人可發"}</span></summary>
             <div class="mt-1"><div class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${rows}</div>${others}${d.list.length ? `<p class="text-[10px] text-slate-400 pt-1">🎁＝已開寶箱　組＝分組點數</p>` : `<p class="text-xs text-slate-500">上週沒有派發項目</p>`}</div></details>`;
-        box.querySelector("details").addEventListener("toggle", ev => { pOpen = ev.target.open; });
+        box.querySelector("details").addEventListener("toggle", ev => { if (!todo.length) pOpen = ev.target.open; });
+        if (todo.length) box.querySelector("summary").onclick = ev => ev.preventDefault();   // 待發放時不能收起
         box.querySelectorAll(".givePts").forEach(b => b.onclick = async () => {
             b.disabled = true;
             const { data, error } = await sb.rpc("game_points_give", { p_student_id: b.dataset.id, p_week: d.weekStart, p_given: !b.dataset.given });

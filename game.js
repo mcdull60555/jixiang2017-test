@@ -18,7 +18,7 @@
     const shardsOf = c => c && c.total ? Math.round(WEEK_MAX * c.done / c.total) : 0;
     const MULTS = [[15, 1.3], [10, 1.2], [5, 1.1]];   // 要跟 sql/phase_s_balance.sql 的 game_mult 一致
     const monsterOf = week => ORDER[Math.floor(Date.parse(week) / 6048e5) % ORDER.length];
-    let lastKey = "", lastAt = 0, busy = false, openSid = null;   // openSid＝目前打開角色視窗的學生
+    let lastKey = "", lastAt = 0, busy = false, openSid = null, asked = null;   // openSid＝目前打開角色視窗的學生
 
     // 角色內容放在彈出視窗，點學生端頭像才打開
     function showPanel(box) {
@@ -104,10 +104,10 @@
         if (!d.job) {
             const can = mine && d.level >= 10;
             pick = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">${d.level >= 10 ? "可以轉職了！選一個職業（選了不能改）" : "Lv.10 轉職"}</p>
-                <div class="grid grid-cols-3 gap-1">${JOBS.map(([k, n]) => `<button type="button" data-job="${k}" ${can ? "" : "disabled"} class="gameJob rounded-lg border p-1 ${can ? "border-amber-400 bg-amber-50" : "border-slate-100 " + (d.level >= 10 ? "" : "opacity-40 grayscale")}">${art("job-" + k, "h-14 mx-auto object-contain")}<span class="text-[10px] text-slate-600">${n}</span></button>`).join("")}</div></div>`;
+                <div class="grid grid-cols-3 gap-1">${JOBS.map(([k, n]) => `<button type="button" data-job="${k}" ${can ? "" : "disabled"} class="gameJob rounded-lg border p-1 ${can ? "border-amber-400 bg-amber-50" : "border-slate-100 " + (d.level >= 10 ? "" : "opacity-40 grayscale")}">${art(`job-${k}-${look}`, "h-14 mx-auto object-contain")}<span class="text-[10px] text-slate-600">${n}</span></button>`).join("")}</div></div>`;
         }
         const hero = `<div class="rounded-xl bg-gradient-to-b from-sky-100 to-lime-100 p-3 text-center">
-            ${art(d.job ? "job-" + d.job : "novice-" + look, "h-28 mx-auto object-contain")}
+            ${art(d.job ? `job-${d.job}-${look}` : "novice-" + look, "h-28 mx-auto object-contain")}
             ${title ? `<p class="text-xs font-bold text-slate-700 mt-1">【${title[2]}】</p>` : ""}
             ${!d.job && mine ? `<div class="flex justify-center gap-2 mt-1">${[["boy", "男生"], ["girl", "女生"]].map(([k, n]) => `<button type="button" data-look="${k}" class="gameLook text-[11px] px-3 py-1 rounded-full ${look === k ? "bg-indigo-600 text-white" : "bg-white text-slate-600"}">${n}</button>`).join("")}</div>` : ""}</div>`;
         const weeks = d.weeks.map((w, i) => {
@@ -143,6 +143,12 @@
         setAvatar(box, d);
         showPanel(box);
         const close = () => { openSid = null; showPanel(box); };
+        const first = mine && !d.look && !d.job;   // 第一次進來：先選角色
+        if (first) box.firstElementChild.innerHTML = `
+            <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800 text-base">選擇你的角色</h3><button type="button" class="gameClose w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button></div>
+            <div class="grid grid-cols-2 gap-3">${[["boy", "男生"], ["girl", "女生"]].map(([k, n]) => `<button type="button" data-look="${k}" class="gameLook rounded-xl border-2 border-slate-200 bg-gradient-to-b from-sky-100 to-lime-100 p-3 hover:border-indigo-500">${art("novice-" + k, "h-40 mx-auto object-contain")}<span class="block mt-2 font-bold text-slate-700">${n}</span></button>`).join("")}</div>
+            <p class="text-[11px] text-slate-500 text-center">Lv.10 轉職前都可以更換</p>`;
+        if (first && asked !== loggedInStudentId) { asked = openSid = loggedInStudentId; showPanel(box); }
         box.querySelector(".gameClose").onclick = close;
         box.onclick = ev => { if (ev.target === box) close(); };
         const setHero = async (look, job) => {

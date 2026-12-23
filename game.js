@@ -14,7 +14,9 @@
     ];
     const ORDER = THEMES.flatMap(t => t[2]);
     const PRIZES = [[3, "prize-star", "見習勇者", "星星徽章"], [6, "prize-mask", "怪物獵人", "神祕面具"], [10, "prize-cape", "傳說英雄", "黃金披風"]];
-    const NEED = 20, WEEK_MAX = 10;   // 20 片開一隻；每個寶箱最多 10 片
+    const NEED = 20, WEEK_MAX = 10;   // 20 片開一隻；碎片按那週完成率給，全部完成 10 片
+    const shardsOf = c => c && c.total ? Math.round(WEEK_MAX * c.done / c.total) : 0;
+    const MULTS = [[15, 1.3], [10, 1.2], [5, 1.1]];   // 要跟 sql/phase_s_balance.sql 的 game_mult 一致
     const monsterOf = week => ORDER[Math.floor(Date.parse(week) / 6048e5) % ORDER.length];
     let lastKey = "", lastAt = 0, busy = false;
 
@@ -36,7 +38,7 @@
     };
 
     function draw(box, cls, d) {
-        const into = d.xp % 100, locked = d.overdue.length > 0;
+        const into = Math.round(d.xpInto / d.xpNeed * 100), locked = d.overdue.length > 0;
         const gear = GEAR.map(([lv, key, name]) =>
             `<div class="text-center rounded-lg border border-slate-100 bg-amber-50/40 p-1 ${d.level >= lv ? "" : "opacity-30 grayscale"}">${art("gear-" + key, "h-9 w-full object-contain")}<div class="text-[10px] text-slate-500">${d.level >= lv ? name : "Lv." + lv}</div></div>`).join("");
         const jobName = (JOBS.find(j => j[0] === d.job) || [0, "見習生"])[1];
@@ -46,7 +48,7 @@
         const themeOf = i => THEMES.findIndex(t => t[2].includes(i));
         const seen = new Set();   // 只公開打過王的主題，之後的主題不預告
         (d.cards || []).forEach(c => {
-            shards += Math.min(c.hits, WEEK_MAX);
+            shards += shardsOf(c);
             const boss = monsterOf(c.week);
             seen.add(themeOf(boss));
             while (shards >= NEED && open < MONSTERS.length) {
@@ -58,7 +60,7 @@
         const full = open >= MONSTERS.length;
         const shardBar = full ? `<p class="text-[11px] text-emerald-600 font-bold mb-1">圖鑑全部收集完成！</p>` : `
             <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${Math.min(shards / NEED, 1) * 100}%"></div></div>
-            <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　領寶箱時，那週打幾下拿幾片（最多 ${WEEK_MAX}）</p>`;
+            <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　領寶箱時按那週完成率給，全部完成 ${WEEK_MAX} 片</p>`;
         const title = PRIZES.filter(p => d.trophies >= p[0]).pop();
         const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑　已收集 ${open} 隻</p>${shardBar}
             ${THEMES.map(([name, title, ids], t) => {
@@ -86,7 +88,7 @@
             if (!w.hp) return `<p class="text-xs text-slate-500">本週的王還沒出現（老師還沒派發項目）</p>`;
             const left = Math.max(w.hp - w.damage, 0), boss = monsterOf(w.weekStart);
             let foot;
-            if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 已領取 ${Math.min(w.mine, WEEK_MAX)} 片碎片</span>`;
+            if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 已領取 ${shardsOf((d.cards || []).find(c => c.week === w.weekStart))} 片碎片</span>`;
             else if (w.canClaim) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
             else if (locked) foot = `<span class="text-rose-600 font-bold">🔒 寶箱鎖住了：先把拖欠的項目補完</span>`;
             else if (!w.mine) foot = `<span class="text-slate-500">至少完成 1 項，才能分寶箱</span>`;
@@ -104,7 +106,11 @@
         box.innerHTML = `
             <div class="flex justify-between items-center"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ 冒險模式 Lv.${d.level}</h3><span class="text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span></div>
             ${hero}
-            <div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${into}%"></div></div><p class="text-[10px] text-slate-500 mt-1">再 ${100 - into} 經驗值升級</p></div>
+            <div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${into}%"></div></div><p class="text-[10px] text-slate-500 mt-1">再 ${d.xpNeed - d.xpInto} 經驗值升級</p></div>
+            <div class="rounded-lg bg-amber-50 border border-amber-200 px-2 py-1.5 text-[11px] text-amber-700">${(() => {
+                const now = (MULTS.find(m => d.level >= m[0]) || [1, 1])[1], next = [...MULTS].reverse().find(m => d.level < m[0]);
+                return `🎟️ 寶箱點數加乘 <b>×${now}</b>${next ? `（Lv.${next[0]} 變 ×${next[1]}）` : "（最高）"}<br>上週 KPI 100% 並開寶箱，500 點才會加乘`;
+            })()}</div>
             <div class="grid grid-cols-4 gap-1">${gear}</div>${pick}${list}${weeks}${book}`;
         const setHero = async (look, job) => {
             const { error } = await sb.rpc("game_set_hero", { p_class: cls, p_look: look, p_job: job });
@@ -140,7 +146,7 @@
             <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
                 <div><p class="font-bold text-slate-800">${["🥇", "🥈", "🥉"][r.rank - 1] || ""} ${escHtml_(r.name)}
                     <span class="font-normal text-slate-500">${r.done}/${r.total}</span></p>
-                    <p class="${r.base ? "text-emerald-700" : "text-slate-400"}">${r.base ? `${r.base} 點${r.bonus ? ` ＋ 分組 ${r.bonus} 點` : ""}` : r.done < r.total ? "未達 100%" : ""}${r.oldOverdue && !r.given ? `<span class="text-rose-600">${r.done < r.total ? "・" : ""}舊欠項 ${r.oldOverdue} 項，不發</span>` : ""}</p></div>
+                    <p class="${r.base ? "text-emerald-700" : "text-slate-400"}">${r.base ? `${r.base} 點${r.mult > 1 ? `（寶箱 ×${r.mult}）` : !r.claimed && !r.given ? "（未開寶箱）" : ""}${r.bonus ? ` ＋ 分組 ${r.bonus} 點` : ""}` : r.done < r.total ? "未達 100%" : ""}${r.oldOverdue && !r.given ? `<span class="text-rose-600">${r.done < r.total ? "・" : ""}舊欠項 ${r.oldOverdue} 項，不發</span>` : ""}</p></div>
                 ${r.base ? `<button type="button" data-id="${escHtml_(r.id)}" data-given="${r.given ? 1 : ""}" class="givePts shrink-0 px-3 py-1.5 rounded-lg font-bold ${r.given ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"}">${r.given ? "✓ 已發（取消）" : "發放"}</button>` : ""}
             </div>`).join("");
         box.classList.remove("hidden");

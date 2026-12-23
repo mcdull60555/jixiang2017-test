@@ -14,7 +14,8 @@
     <meta property="og:site_name" content="基翔文理補習班">
     <meta property="og:title" content="基翔學習通｜基翔文理補習班">
     <meta property="og:description" content="基翔文理補習班的線上學習管理系統：家長與學生隨時查看作業、考卷進度並送出審核；老師派發作業、審核進度、發布電子聯絡簿。">
-    <meta property="og:image" content="https://mcdull60555.github.io/jixiang2017-test/og-image.jpg">
+    <meta property="og:url" content="https://mcdull60555.github.io/jixiang2026-system/">
+    <meta property="og:image" content="https://mcdull60555.github.io/jixiang2026-system/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:locale" content="zh_TW">
@@ -177,6 +178,12 @@
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+            <h3 class="font-bold text-slate-800">學生登入班級代碼</h3>
+            <p class="text-xs text-slate-500">學生第一次登入要輸入所屬班級的 6 碼代碼，之後同一支手機會記住。代碼外流時可以重設。</p>
+            <button onclick="openClassCodeModal_()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-3 py-2 rounded-lg"><i class="fa-solid fa-qrcode mr-1"></i> 查看／重設各班代碼</button>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
             <h3 class="font-bold text-slate-800">全校備份</h3>
             <p class="text-xs text-slate-500">下載一個備份檔，內含所有年級、科目、班級、老師帳號、學生、作業考卷、聯絡簿與送審紀錄（不含密碼）。只有管理者可以下載。系統每週會提醒一次，請存到電腦或雲端硬碟；檔案含學生資料，請妥善保管。</p>
 <div id="backupStatus" class="text-xs font-bold rounded-lg px-3 py-2 bg-slate-50 text-slate-500">上次備份：讀取中…</div>
@@ -299,6 +306,9 @@
                 </div>
             </div>
 
+            <!-- 本週發點名單（game.js） -->
+            <div id="pointsCard" class="hidden bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2"></div>
+
             <!-- 學生週 KPI 與關懷名單 -->
             <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-100 pb-3">
@@ -348,7 +358,7 @@
 
             <!-- 控制頁籤與操作按鈕 -->
             <div id="teacherNavBar" class="sticky top-14 sm:static z-20 bg-white rounded-xl border border-slate-200 p-2 sm:p-4 shadow-sm flex flex-col lg:flex-row justify-between items-center gap-2 sm:gap-3">
-                <div class="grid grid-cols-6 sm:flex sm:flex-wrap gap-1 sm:gap-2 bg-slate-100 p-1 rounded-lg w-full lg:w-auto text-xs sm:text-sm">
+                <div class="grid grid-cols-7 sm:flex sm:flex-wrap gap-1 sm:gap-2 bg-slate-100 p-1 rounded-lg w-full lg:w-auto text-xs sm:text-sm">
                     <button id="tabTasksBtn" onclick="switchTeacherTab('tasks')" class="flex-1 md:flex-none px-1 sm:px-3 py-1.5 sm:py-2 font-bold rounded-md whitespace-nowrap bg-white text-indigo-600 shadow-sm">
                         <i class="fa-solid fa-tasks block sm:inline text-base sm:text-sm sm:mr-1"></i><span class="sm:hidden text-[11px] leading-tight">審核</span><span class="hidden sm:inline">進度審核</span>
                     </button>
@@ -364,12 +374,21 @@
                     <button id="tabSubmitlogBtn" onclick="switchTeacherTab('submitlog')" class="flex-1 md:flex-none px-1 sm:px-3 py-1.5 sm:py-2 font-bold rounded-md whitespace-nowrap text-slate-600 hover:text-slate-900">
                         <i class="fa-solid fa-clock-rotate-left block sm:inline text-base sm:text-sm sm:mr-1"></i><span class="sm:hidden text-[11px] leading-tight">紀錄</span><span class="hidden sm:inline">送審紀錄</span>
                     </button>
+                    <button id="tabExamBtn" onclick="switchTeacherTab('exam')" class="flex-1 md:flex-none px-1 sm:px-3 py-1.5 sm:py-2 font-bold rounded-md whitespace-nowrap text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-chart-column block sm:inline text-base sm:text-sm sm:mr-1"></i><span class="sm:hidden text-[11px] leading-tight">成績</span><span class="hidden sm:inline">平時考成績</span>
+                    </button>
+                    <button id="tabMakeupBtn" onclick="switchTeacherTab('makeup')" class="flex-1 md:flex-none px-1 sm:px-3 py-1.5 sm:py-2 font-bold rounded-md whitespace-nowrap text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-clipboard-list block sm:inline text-base sm:text-sm sm:mr-1"></i><span class="sm:hidden text-[11px] leading-tight">補考</span><span class="hidden sm:inline">補考名單</span><span id="examBadge" class="hidden ml-1 bg-rose-500 text-white text-[10px] font-bold rounded-full px-1.5 align-middle">0</span>
+                    </button>
                     <button id="tabSubjectsBtn" onclick="switchTeacherTab('subjects')" class="flex-1 md:flex-none px-1 sm:px-3 py-1.5 sm:py-2 font-bold rounded-md whitespace-nowrap text-slate-600 hover:text-slate-900">
                         <i class="fa-solid fa-shapes block sm:inline text-base sm:text-sm sm:mr-1"></i><span class="sm:hidden text-[11px] leading-tight">設定</span><span class="hidden sm:inline">科目與年級設定</span>
                     </button>
                 </div>
 
                 <div class="flex items-center space-x-2 w-full lg:w-auto justify-end">
+                    <button onclick="openClassCodeModal_()" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs px-3 py-2 rounded-lg font-bold transition" title="學生登入前要輸入的班級代碼">
+                        <i class="fa-solid fa-qrcode mr-1"></i> 班級代碼
+                    </button>
                     <button onclick="openTeacherPwdModal()" class="bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs px-3 py-2 rounded-lg font-medium transition">
                         <i class="fa-solid fa-key mr-1"></i> 改老師密碼
                     </button>
@@ -378,6 +397,9 @@
                     </button>
                 </div>
             </div>
+
+            <div id="teacherExamTab" class="hidden"></div>
+            <div id="teacherMakeupTab" class="hidden"></div>
 
             <!-- 頁籤 1：作業/考卷進度總覽 -->
             <div id="teacherTasksTab" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden pb-24">
@@ -767,6 +789,25 @@
                     <div id="studentKpiLastCard" class="relative bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm"></div>
                 </div>
 
+                <!-- 冒險模式（game.js） -->
+                <div id="gameCard" class="hidden bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3"></div>
+
+                <div id="studentPaneTabs" class="sticky top-14 sm:top-16 z-20 grid grid-cols-3 gap-2 bg-slate-100/95 backdrop-blur py-2" role="tablist">
+                    <button type="button" id="stTabTask" onclick="setStudentPane_('task')" role="tab" class="rounded-xl border-2 px-1 py-2.5 font-bold text-sm"><span class="block text-xl leading-tight">📝</span>作業與考卷</button>
+                    <button type="button" id="stTabCb" onclick="setStudentPane_('cb')" role="tab" class="rounded-xl border-2 px-1 py-2.5 font-bold text-sm"><span class="block text-xl leading-tight">📖</span>電子聯絡簿</button>
+                    <button type="button" id="stTabScore" onclick="setStudentPane_('score')" role="tab" class="rounded-xl border-2 px-1 py-2.5 font-bold text-sm"><span class="block text-xl leading-tight">📊</span>成績單<span id="stScoreDot" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[11px] font-black rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center shadow">新</span></button>
+                </div>
+
+                <div id="stPaneScore" class="hidden">
+                    <div id="stScoreSoon" class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm text-center space-y-2">
+                        <div class="text-4xl">📊</div>
+                        <p class="font-bold text-slate-700">成績單功能規劃中</p>
+                        <p class="text-xs text-slate-400">完成後，這裡會看到孩子的平時考成績，敬請期待。</p>
+                    </div>
+                    <div id="studentExamBox"></div>
+                </div>
+
+                <div id="stPaneCb" class="hidden">
                 <!-- 電子聯絡簿（唯讀） -->
                 <div class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
                     <h3 class="font-bold text-slate-800 flex items-center text-sm sm:text-base">
@@ -785,6 +826,9 @@
                 </div>
                 </div>
 
+                </div>
+
+                <div id="stPaneTask">
                 <!-- 學生家長端作業與考卷篩選工具列 -->
                 <div class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
                     <div class="flex items-center space-x-2 w-full sm:w-auto">
@@ -836,6 +880,7 @@
                         </div>
                         <div id="examListContainer" class="p-3 sm:p-4 divide-y divide-slate-100 space-y-3 custom-scrollbar overflow-y-auto max-h-[500px] sm:max-h-[600px] flex-grow"></div>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
@@ -991,13 +1036,22 @@
                     <i class="fa-solid fa-users-rectangle"></i>
                 </div>
                 <h3 class="text-base sm:text-lg font-bold text-slate-800">學生 / 家長驗證登入</h3>
-                <p class="text-xs text-slate-500">選擇學生姓名並輸入 4 位數密碼</p>
+                <p class="text-xs text-slate-500">輸入班級代碼，選擇學生姓名並輸入 4 位數密碼</p>
             </div>
             <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">選擇班級</label>
-                    <select id="loginClassSelect" onchange="fillLoginStudents_()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold"></select>
+                <div id="loginCodeWrap">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">班級代碼</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="loginClassCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="請輸入老師給的 6 碼" onkeydown="if(event.key==='Enter') applyLoginClassCode_()" class="flex-1 min-w-0 text-center tracking-widest uppercase text-lg font-bold border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" onclick="applyLoginClassCode_()" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 rounded-xl text-sm">確認</button>
+                    </div>
+                    <p id="loginCodeError" class="text-xs text-rose-500 mt-1 hidden"></p>
                 </div>
+                <div id="loginClassInfo" class="hidden flex items-center justify-between text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span class="text-slate-600">班級：<b id="loginClassName" class="text-slate-800"></b></span>
+                    <button type="button" onclick="changeLoginClassCode_()" class="text-xs text-indigo-600 underline font-bold">換班級代碼</button>
+                </div>
+                <div id="loginStudentWrap" class="hidden space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">選擇學生</label>
                     <select id="loginStudentSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"></select>
@@ -1006,6 +1060,7 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">4 位數個人密碼</label>
                     <input type="password" id="studentLoginPwdInput" maxlength="4" placeholder="請輸入4位數字" class="w-full text-center tracking-widest text-lg font-bold border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <p id="studentLoginError" class="text-xs text-rose-500 text-center mt-1 hidden">密碼不正確！</p>
+                </div>
                 </div>
             </div>
             <div class="flex space-x-2 pt-2">
@@ -1435,7 +1490,7 @@
     <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>')</script>
     <script>
 /* ==================================================================
- * 基翔小學通 Supabase 測試版：轉接層
+ * 基翔學習通 Supabase 轉接層
  *
  * 畫面程式照舊呼叫 gasPost_(action, body)（login / data / patch / changePwd / logout），
  * 這裡把它們改成打 Supabase，並回傳跟原本 GAS 後端一模一樣的資料形狀，
@@ -1522,7 +1577,7 @@ function sbMapTask_(r) {
 }
 function sbMapStudent_(r, isTeacher) {
     const s = { id: r.id, name: r.name, school: r.school, grade: r.grade, className: r.class_name || "", avatar: r.avatar || "" };
-    if (isTeacher) s.pwdPlain = ""; // Supabase 不保存可還原的密碼，老師端不再顯示學生密碼
+    if (isTeacher) s.pwdPlain = ""; // 實際密碼由 teacher_get_student_pins 另外帶入
     return s;
 }
 function sbMapCb_(r) {
@@ -1557,12 +1612,9 @@ function sbGradeInfo_(rows) {
 
 /* ---------- 登入前：登入選單用的公開名單 ---------- */
 async function sbGetPublic_() {
-    const [g, s, st, cl, cs, tc] = await Promise.all([
+    const [g, s, tc] = await Promise.all([
         sbAnon.from("grades").select("name,avatar,sort_order").order("sort_order").order("name"),
         sbAnon.from("subjects").select("name,sort_order").order("sort_order").order("name"),
-        sbAnon.from("students").select("id,name,school,grade,class_name").order("id"),
-        sbAnon.from("classes").select("id,name,sort_order").order("sort_order").order("name"),
-        sbAnon.from("class_students").select("class_id,student_id"),
         sbAnon.rpc("list_teachers")
     ]);
     const gi = sbGradeInfo_(sbCheck_(g, "讀取年級失敗"));
@@ -1572,9 +1624,10 @@ async function sbGetPublic_() {
         subjects: sbCheck_(s, "讀取科目失敗").map(x => x.name),
         grades: gi.grades,
         gradeAvatars: gi.gradeAvatars,
-        students: sbCheck_(st, "讀取學生名單失敗").map(r => sbMapStudent_(r, false)),
-        classes: sbCheck_(cl, "讀取班級失敗").map(c => ({ id: c.id, name: c.name })),
-        classStudents: sbCheck_(cs, "讀取班級名單失敗").map(r => ({ classId: r.class_id, studentId: r.student_id })),
+        // 學生名單不再公開：學生登入前要先輸入班級代碼（action=classRoster）
+        students: [],
+        classes: [],
+        classStudents: [],
         teachers: sbCheck_(tc, "讀取老師名單失敗").map(r => ({ loginId: r.login_id, name: r.display_name, classId: r.class_id || "", className: r.class_name || "" }))
     };
 }
@@ -1639,7 +1692,7 @@ async function sbFetchView_(profile) {
         }
     }
     const sinceIso = new Date(Date.now() - SB_LOG_KEEP_DAYS * 86400000).toISOString();
-    const [gRes, sRes, stRes, taskRows, cbRes, chRes, logRes, clRes, csRes] = await Promise.all([
+    const [gRes, sRes, stRes, taskRows, cbRes, chRes, logRes, clRes, csRes, pinRes] = await Promise.all([
         sb.from("grades").select("name,avatar,sort_order").order("sort_order").order("name"),
         sb.from("subjects").select("name,sort_order").order("sort_order").order("name"),
         sb.from("students").select("id,name,school,grade,class_name,avatar").order("id"),
@@ -1650,11 +1703,14 @@ async function sbFetchView_(profile) {
             ? sb.from("submit_log").select("*").gte("at", sinceIso).order("at", { ascending: false }).limit(SB_LOG_MAX)
             : Promise.resolve({ data: null, error: null }),
         sb.from("classes").select("id,name,sort_order").order("sort_order").order("name"),
-        sb.from("class_students").select("class_id,student_id")
+        sb.from("class_students").select("class_id,student_id"),
+        isTeacher ? sb.rpc("teacher_get_student_pins") : Promise.resolve({ data: null, error: null })
     ]);
 
     const gi = sbGradeInfo_(sbCheck_(gRes, "讀取年級失敗"));
     const students = sbCheck_(stRes, "讀取學生失敗").map(r => sbMapStudent_(r, isTeacher));
+    // 老師端：帶入本班學生目前的登入密碼（讀不到就維持「請重設」，不影響其他功能）
+    if (isTeacher && pinRes && !pinRes.error && pinRes.data) students.forEach(s => { if (pinRes.data[s.id]) s.pwdPlain = pinRes.data[s.id]; });
     if (!isTeacher && !students.some(s => s.id === profile.student_id)) throw sbUnauthorized_("找不到這位學生，可能已被老師刪除");
 
     const champions = chRes && chRes.error ? { weekStart: "", weekEnd: "", list: [] } : (chRes.data || { weekStart: "", weekEnd: "", list: [] });
@@ -1786,7 +1842,18 @@ async function sbLogin_(body) {
 async function sbData_(body) {
     const profile = await sbProfile_();
     const since = typeof body.since === "string" ? body.since : "";
-    const sv = await sbServerVersion_();
+    let sv = await sbServerVersion_();
+    // 老師端：把「學生密碼」也算進版本號，學生改密碼或舊快取沒有密碼時都會重新載入
+    if (sv && profile.role === "teacher") {
+        let sig = "0";
+        try {
+            const pr = await sb.rpc("teacher_get_student_pins");
+            const txt = pr && !pr.error && pr.data ? JSON.stringify(pr.data) : "";
+            let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h * 33) ^ txt.charCodeAt(i)) >>> 0;
+            sig = "p" + h.toString(36);
+        } catch (_) { /* 讀不到就維持原版本 */ }
+        sv = sv + "|" + sig;
+    }
     if (sv && since && since === sv) return { status: "success", unchanged: true, version: sv }; // 不必下載整份資料
     const view = await sbFetchView_(profile);
     const version = sv || sbVersion_(view);
@@ -1794,9 +1861,48 @@ async function sbData_(body) {
     return { status: "success", data: view, version: version };
 }
 
+/* ---------- 上線狀態：學生定時回報、老師讀取本班「正在上線」的學生 ---------- */
+async function sbPing_() {
+    try { await sb.rpc("student_ping"); } catch (_) { /* 回報失敗不影響使用 */ }
+    return { status: "success" };
+}
+async function sbClassRoster_(body) {
+    const { data, error } = await sbAnon.rpc("class_roster", { p_code: String(body.code || "") });
+    if (error) throw sbErr_(error, "讀取班級名單失敗");
+    return Object.assign({ status: "success" }, data || { ok: false, reason: "invalid" });
+}
+async function sbClassCode_(body) {
+    const pf = await sbProfile_();
+    const op = body.op === "reset" ? "reset" : "get";
+    let res;
+    if (pf.role === "admin") {
+        res = op === "reset" ? await sb.rpc("admin_reset_class_code", { p_class: String(body.classId || "") }) : await sb.rpc("admin_get_class_codes");
+    } else if (pf.role === "teacher") {
+        res = op === "reset" ? await sb.rpc("teacher_reset_class_code") : await sb.rpc("teacher_get_class_code");
+    } else {
+        throw sbUnauthorized_();
+    }
+    if (res.error) throw sbErr_(res.error, "班級代碼讀取失敗");
+    const list = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    return { status: "success", list: list, isAdmin: pf.role === "admin" };
+}
+/* 老師「加入現有學生」與新增學生的重複檢查：全校學生名單（需登入老師） */
+async function sbGetSchoolIndex_() {
+    const { data, error } = await sb.rpc("teacher_school_students");
+    if (error) throw sbErr_(error, "讀取全校學生失敗");
+    return data || { students: [], classes: [], classStudents: [] };
+}
+async function sbOnline_() {
+    const { data, error } = await sb.rpc("teacher_get_online");
+    if (error) throw sbErr_(error, "讀取上線狀態失敗");
+    return { status: "success", list: Array.isArray(data) ? data : [] };
+}
+
 async function sbLogout_(body) {
     // 畫面程式切換身分時，會對「剛被取代的舊 token」呼叫 logout；那種情況不能把新登入的身分登出
     if (body && body.token && body.token === _sbPrevToken) return { status: "success" };
+    try { if (window.jxPresenceLeave_) window.jxPresenceLeave_(); } catch (_) { /* 忽略 */ }
+    try { if (_sbProfile && _sbProfile.role === "student") await sb.rpc("student_offline"); } catch (_) { /* 忽略 */ }
     try { await sb.auth.signOut({ scope: "local" }); } catch (_) { /* 忽略 */ }
     _sbProfile = null;
     return { status: "success" };
@@ -2182,6 +2288,10 @@ async function gasPost_(action, bodyObj) {
     switch (action) {
         case "login": return sbLogin_(body);
         case "data": return sbData_(body);
+        case "ping": return sbPing_(body);
+        case "classRoster": return sbClassRoster_(body);
+        case "classCode": return sbClassCode_(body);
+        case "online": return sbOnline_(body);
         case "logout": return sbLogout_(body);
         case "patch": return sbPatch_(body);
         case "changePwd": return sbChangePwd_(body);
@@ -2197,14 +2307,6 @@ async function gasPost_(action, bodyObj) {
     }
 }
 
-/* 測試版標示：避免和正式版搞混 */
-document.addEventListener("DOMContentLoaded", () => {
-    document.title = "【正式資料演練】" + document.title;
-    const tag = document.createElement("div");
-    tag.textContent = "Supabase 正式資料・演練中";
-    tag.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99999;background:#059669;color:#fff;font:700 11px/1 sans-serif;padding:6px 10px;border-radius:999px;opacity:.9;pointer-events:none";
-    document.body.appendChild(tag);
-});
     </script>
 
     <!-- ==================== Google 雲端資料庫 SDK 串接模組 ==================== -->
@@ -2663,7 +2765,10 @@ let currentRole = (() => {
     return (isTeacherLoggedIn && !loggedInStudentId) ? "teacher" : "student";
 })();
 let lastActivityTime = parseInt(sessionStorage.getItem("lastActivityTime") || Date.now(), 10);
-const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
+const IDLE_TIMEOUT_MS = 60 * 60 * 1000;            // 學生／家長：閒置 60 分鐘登出
+const TEACHER_IDLE_TIMEOUT_MS = 120 * 60 * 1000;   // 老師：閒置 2 小時登出
+function idleLimitMs_() { return isTeacherLoggedIn ? TEACHER_IDLE_TIMEOUT_MS : IDLE_TIMEOUT_MS; }
+function idleLimitText_() { return isTeacherLoggedIn ? "2 小時" : "60 分鐘"; }
 
 let selectedDispatchIds = new Set();
 let selectedStudentIds = new Set();
@@ -2713,8 +2818,8 @@ function saveAuthState() {
 
 function initIdleChecker() {
     const now = Date.now();
-    if (now - lastActivityTime > IDLE_TIMEOUT_MS) {
-        clearAuthAndLogout("登入已超過 60 分鐘閒置，已自動登出。");
+    if (now - lastActivityTime > idleLimitMs_()) {
+        clearAuthAndLogout("登入已超過 " + idleLimitText_() + "閒置，已自動登出。");
     }
 
     const resetTimer = () => { updateLastActivity(); };
@@ -2724,13 +2829,14 @@ function initIdleChecker() {
     window.addEventListener('click', resetTimer);
 
     setInterval(() => {
-        if ((isTeacherLoggedIn || loggedInStudentId) && (Date.now() - lastActivityTime > IDLE_TIMEOUT_MS)) {
-            clearAuthAndLogout("閒置時間過長（超過 60 分鐘），系統已自動登出。");
+        if ((isTeacherLoggedIn || loggedInStudentId) && (Date.now() - lastActivityTime > idleLimitMs_())) {
+            clearAuthAndLogout("閒置時間過長（超過 " + idleLimitText_() + "），系統已自動登出。");
         }
     }, 10000);
 }
 
 function clearAuthAndLogout(message, reloadPublic = true) {
+    resetExam_();
     window._dataVersion = null;
     const tokenToRevoke = authToken;
     isTeacherLoggedIn = false;
@@ -2884,6 +2990,7 @@ function logout() {
 }
 
 function logoutStudent() {
+    resetExam_();
     // 老師「以學生身分預覽」時也會呼叫這支，那種情況下 token 其實是老師的，不能清掉。
     if (!isTeacherLoggedIn) {
         const tokenToRevoke = authToken;
@@ -2989,7 +3096,7 @@ function checkAndCleanLifeCycleTasks() {
 
 function switchTeacherTab(tabName) {
     try { sessionStorage.setItem("teacherTab", tabName); } catch (e) { /* 忽略 */ }
-    const tabs = ['tasks', 'dispatch', 'students', 'contactbook', 'submitlog', 'subjects'];
+    const tabs = ['tasks', 'dispatch', 'students', 'contactbook', 'submitlog', 'subjects', 'exam', 'makeup'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
         const view = document.getElementById(`teacher${t.charAt(0).toUpperCase() + t.slice(1)}Tab`);
@@ -3011,6 +3118,8 @@ function switchTeacherTab(tabName) {
     if (tabName === 'contactbook') renderContactBook();
     if (tabName === 'submitlog') { submitLogLimit_ = 100; renderSubmitLog(); }
     if (tabName === 'subjects') renderSubjectsAndGradesTags();
+    if (tabName === 'exam') renderTeacherExam_();
+    if (tabName === 'makeup') { const mb = document.getElementById('teacherMakeupTab'); if (mb) ExamUI.makeup(mb, examApi_); }
 }
 
 function renderTeacherDashboard() {
@@ -3028,6 +3137,7 @@ function renderTeacherDashboard() {
     populateTeacherFilterDropdowns();
     renderSubjectCompletionRates();
     renderKpiOverview();
+    if (typeof examRefreshBadge_ === "function") examRefreshBadge_();
     renderTeacherTasksTable();
     renderDispatchManagement();
     renderStudentsCards();
@@ -3737,7 +3847,8 @@ function addContactBookItemRow_(text, targets, wrap, dispatch) {
     wrap = wrap || document.querySelector("#contactBookDays .cb-day:last-child .cb-items");
     const row = document.createElement("div");
     row.className = "cb-item-row";
-    const blocks = (window.appData.grades || []).map(g => {
+    const cbGrades = (window.appData.grades || []).filter(g => teacherGrades_().includes(g) || targets.some(x => x.grade === g));   // 只列被指派的年級（既有內容已選的年級仍保留）
+    const blocks = cbGrades.map(g => {
         const t = targets.find(x => x.grade === g);
         const schools = [...new Set(cbSchoolsOfGrade_(g).concat(t ? t.schools : []))];
         const chips = schools.length
@@ -3979,6 +4090,7 @@ function renderSubmitLog() {
 
 /* 老師端：上週／本週 KPI 名單與需要關懷名單 */
 function renderKpiOverview() {
+    if (window.renderPointsCard_) window.renderPointsCard_();
     const lastEl = document.getElementById("kpiLastWeekList");
     const thisEl = document.getElementById("kpiThisWeekList");
     const careEl = document.getElementById("kpiCareList");
@@ -4586,7 +4698,7 @@ function openSingleEditDispatchModal(idsStr) {
     subSelect.value = sampleTask.subject;
 
     const gradeSelect = document.getElementById("singleEditGradeSelect");
-    gradeSelect.innerHTML = (window.appData.grades || []).map(g => `<option value="${escHtml_(g)}">${escHtml_(g)}</option>`).join('');
+    gradeSelect.innerHTML = teacherGrades_().map(g => `<option value="${escHtml_(g)}">${escHtml_(g)}</option>`).join('');
 
     const assignedStudentIds = window.appData.tasks.filter(t => ids.includes(t.id)).map(t => t.studentId);
     const targetSelect = document.getElementById("singleEditAssignTarget");
@@ -4713,7 +4825,7 @@ function openBatchEditDispatchModal() {
         (window.appData.subjects || []).map(s => `<option value="${escHtml_(s)}">${escHtml_(s)}</option>`).join('');
 
     const targetGradeSelect = document.getElementById("batchTargetGradeSelect");
-    targetGradeSelect.innerHTML = (window.appData.grades || []).map(g => `<option value="${escHtml_(g)}">${escHtml_(g)}</option>`).join('');
+    targetGradeSelect.innerHTML = teacherGrades_().map(g => `<option value="${escHtml_(g)}">${escHtml_(g)}</option>`).join('');
 
     document.getElementById("batchEditDateInput").value = "";
     document.getElementById("batchEditTitleInput").value = "";
@@ -5383,7 +5495,7 @@ function gradeOfStudent_(id) {
 }
 function setupGradePick_(bar, getCbs, scopeEl) {
     if (!bar) return;
-    const grades = (window.appData.grades || []).filter(g => (window.appData.students || []).some(s => s.grade === g));
+    const grades = teacherGrades_().filter(g => (window.appData.students || []).some(s => s.grade === g));
     bar.innerHTML = grades.length
         ? grades.map(g => `<button type="button" class="grade-pick border border-indigo-200 rounded-lg px-2 py-0.5 text-[11px] font-bold" data-grade="${escHtml_(g)}">${escHtml_(g)}</button>`).join("")
         : '<span class="text-slate-400">尚無年級</span>';
@@ -5550,7 +5662,7 @@ function openAssignTaskModal() {
     addAssignDayBlock_(localDateStr_());
 
     const gradeSelect = document.getElementById("taskGradeSelect");
-    gradeSelect.innerHTML = (window.appData.grades || []).map(g => `<option value="${escHtml_(g)}">${escHtml_(g)}</option>`).join('');
+    gradeSelect.innerHTML = teacherGrades_().map(g => `<option value="${escHtml_(g)}">${escHtml_(g)}</option>`).join('');
 
     renderAssignTaskStudentCheckboxes();
     setupGradePick_(document.getElementById("taskGradePick"), () => [...document.querySelectorAll(".task-st-cb")], document.getElementById("multiStudentContainer"));
@@ -5588,7 +5700,7 @@ function addDynamicTaskRow(container, preset) {
     const rowId = "task_row_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
 
     const subjectsOptions = (window.appData.subjects || []).map(s => `<option value="${escHtml_(s)}">${escHtml_(s)}</option>`).join('');
-    const gradeChips = (window.appData.grades || []).map(g => `<label class="inline-flex items-center gap-1 border border-slate-200 rounded-lg px-2 py-1 bg-white cursor-pointer"><input type="checkbox" class="row-g rounded" value="${escHtml_(g)}"><span>${escHtml_(g)}</span></label>`).join('') || '<span class="text-slate-400">尚未建立年級</span>';
+    const gradeChips = teacherGrades_().map(g => `<label class="inline-flex items-center gap-1 border border-slate-200 rounded-lg px-2 py-1 bg-white cursor-pointer"><input type="checkbox" class="row-g rounded" value="${escHtml_(g)}"><span>${escHtml_(g)}</span></label>`).join('') || '<span class="text-slate-400">尚未建立年級</span>';
     const studentChips = (window.appData.students || []).map(s => `<label class="flex items-center gap-1 font-bold text-slate-700 cursor-pointer"><input type="checkbox" class="row-st rounded" value="${escHtml_(s.id)}"><span>${s.school ? `<span class="text-slate-400 font-medium">${escHtml_(s.school)}</span> ` : ''}${escHtml_(s.name)} (${escHtml_(s.grade)})</span></label>`).join('');
 
     const rowHtml = `
@@ -5802,6 +5914,623 @@ async function saveStudentSelfPwd() {
 
 /* ==================== 家長 / 學生端核心邏輯 ==================== */
 
+/* ===== 平時考成績：畫面（資料存取由 api 物件提供） ===== */
+window.ExamUI = (function () {
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = n => n == null ? "—" : String(Math.round(Number(n) * 100) / 100);
+    const period = s => `${String(s.start).slice(5).replace("-", "/")} ～ ${String(s.end).slice(5).replace("-", "/")}`;
+    const tname = t => `${t.subject} ${t.unit}${t.type === "測驗" ? "" : " " + t.type}`;
+    const shortD = d => d ? (+String(d).slice(5, 7)) + "/" + (+String(d).slice(8, 10)) : "";
+    /* 測驗排序：先依考試日期（沒有日期的排最後），同一天依科目固定順序，同科依單元編號由小到大 */
+    const SUBJ_ORDER = ["國語", "英語", "數學", "社會", "自然"], natCol = new Intl.Collator("zh-Hant", { numeric: true });
+    const subjRank = x => { const i = SUBJ_ORDER.indexOf(x); return i < 0 ? SUBJ_ORDER.length : i; };
+    const typeRank = x => { const i = ["學後測", "單元測", "測驗", "小考", "複習考", "段考"].indexOf(x); return i < 0 ? 99 : i; };
+    const testOrder = (a, b) => { const da = a.date || "9999-99-99", db = b.date || "9999-99-99";
+        return (da < db ? -1 : da > db ? 1 : 0) || subjRank(a.subject) - subjRank(b.subject) || natCol.compare(String(a.subject), String(b.subject)) || natCol.compare(String(a.unit), String(b.unit)) || typeRank(a.type) - typeRank(b.type) || natCol.compare(String(a.type || ""), String(b.type || "")); };
+
+    const css = `
+.ex-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);color:#1e293b}
+.ex-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ex-head{justify-content:space-between;margin-bottom:10px}
+.ex-card h3{margin:0;font-size:15px;font-weight:800}
+.ex-card input,.ex-card select,.ex-card textarea{border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:14px;background:#f8fafc;color:#1e293b;min-width:0}
+.ex-card textarea{width:100%;box-sizing:border-box;min-height:110px;line-height:1.7}
+.ex-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.ex-btn.pri{background:#0A60C4;border-color:#0A60C4;color:#fff}
+.ex-btn.red{color:#be123c}
+.ex-scroll{overflow:auto;max-height:60vh}
+.ex-card table{border-collapse:collapse;width:100%;font-size:13px}
+.ex-card th,.ex-card td{border-bottom:1px solid #e2e8f0;padding:6px 7px;text-align:center;white-space:nowrap}
+.ex-card th{color:#64748b;font-size:12px;background:#f8fafc;position:sticky;top:0;z-index:1}
+.ex-card td.l,.ex-card th.l{text-align:left;position:sticky;left:0;background:#fff;font-weight:700}
+.ex-card .ex-diag .ex-sc{font-size:20px}.ex-card .ex-diag small.ex-d{font-size:13px}.ex-card .ex-diag td.l{font-size:16px}.ex-card .ex-diag th{font-size:14px}.ex-card .ex-diag .ex-chip{font-size:14px}
+.ex-card small.ex-d{color:#64748b;font-weight:400}.ex-card .ex-sc{font-size:17px}.ex-card .ex-sc.full{color:#15803d}.ex-card .ex-sc.low{color:#be123c}
+@media(min-width:768px){.ex-stu table{font-size:16px}.ex-stu th{font-size:14px}.ex-stu th,.ex-stu td{padding:10px 12px}.ex-stu .ex-sc{font-size:20px}.ex-stu td.l{font-size:16px}.ex-stu .ex-diag .ex-sc{font-size:20px}.ex-stu .ex-chip{font-size:14px}}
+.ex-card th.l{background:#f8fafc;z-index:2}
+.ex-card input.ex-cell{width:56px;text-align:center}
+.ex-card .low{color:#be123c;background:#fff1f2;font-weight:700}
+.ex-btn.off{background:#e2e8f0;color:#94a3b8;border-color:#e2e8f0;cursor:not-allowed}
+.ex-btn.sm{padding:3px 9px;font-size:12px;margin-left:6px}
+.ex-card .top{color:#15803d;background:#f0fdf4;font-weight:700}
+.ex-chip{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.ex-chip.good{background:#dcfce7;color:#15803d}.ex-chip.ok{background:#dbeafe;color:#1d4ed8}
+.ex-chip.warn{background:#ffe4e6;color:#be123c}.ex-chip.mute{background:#f1f5f9;color:#64748b}
+.ex-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ex-tile{border:1px solid #e2e8f0;border-radius:10px;padding:8px;text-align:center}
+.ex-owed-d summary::-webkit-details-marker{display:none}.ex-owed-d[open] .ex-owed-ar{display:none}.ex-owed-m{display:none}@media(max-width:640px){.ex-owed-t{display:none}.ex-owed-m{display:block}}
+.ex-new{display:inline-block;margin-top:4px;background:#e11d48;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;vertical-align:middle}
+.ex-tile small{display:block;color:#64748b;font-size:11px}.ex-tile b{display:block;font-size:20px;line-height:1.5;white-space:nowrap}
+.ex-muted{color:#64748b;font-size:12px;line-height:1.6;margin:6px 0 0}
+.ex-comment{white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.8;margin-top:10px}`;
+    function style() {
+        if (document.getElementById("exStyle")) return;
+        const s = document.createElement("style"); s.id = "exStyle"; s.textContent = css; document.head.appendChild(s);
+    }
+
+    const MATH_PASS = 85;   // 數學 85 分達標；其他科目用成績單的達標分（90）
+    const passFor = (subject, def) => subject === "數學" ? MATH_PASS : def;
+    function status(score, mark, s, subject) {
+        if (mark === "缺") return ["warn", "缺考"];
+        if (mark === "X") return ["mute", "不計"];
+        if (score == null) return ["mute", "—"];
+        if (score >= s.top) return ["good", "優異"];
+        return score >= passFor(subject, s.pass) ? ["ok", "達標"] : ["warn", "未達標"];
+    }
+
+    /* ---------- 學生／家長 ---------- */
+    /* 學習診斷（和班級成績診斷簿的「學生診斷」同一套判斷）：各科、各單元的成績、班平均、學後測→單元測的變化 */
+    const TYPE_ORDER = ["學後測", "單元測", "測驗", "小考", "複習考", "段考"];
+    function diagHtml(s) {
+        const pass = t => passFor(t.subject, s.pass), mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+        const num = t => typeof t.score === "number" ? t.score : null;
+        const bySub = new Map();
+        s.tests.slice().sort((a, b) => subjRank(a.subject) - subjRank(b.subject)).forEach(t => { if (!bySub.has(t.subject)) bySub.set(t.subject, []); bySub.get(t.subject).push(t); });
+        const tops = s.tests.filter(t => num(t) != null && num(t) >= s.top).sort((a, b) => num(b) - num(a));
+        let h = `<div class="ex-diag"><h3 style="margin:18px 0 8px;font-size:15px">📋 學習診斷</h3>`;
+        if (tops.length) h += `<div style="margin-bottom:10px"><small class="ex-muted">表現優異：</small> ${tops.map(t => `<span class="ex-chip good" style="margin:2px">${esc(tname(t))} ${fmt(num(t))}</span>`).join("")}</div>`;
+        for (const [subj, list] of bySub) {
+            const units = [...new Set(list.map(t => t.unit))];
+            const types = TYPE_ORDER.filter(ty => list.some(t => t.type === ty)).concat([...new Set(list.map(t => t.type))].filter(ty => !TYPE_ORDER.includes(ty)));
+            const hasPair = types.includes("學後測") && types.includes("單元測");
+            const sAvg = mean(list.map(num).filter(v => v != null)), cAvg = mean(list.map(t => t.classAvg).filter(v => v != null));
+            h += `<div style="margin-bottom:12px"><div class="ex-row" style="justify-content:space-between;margin-bottom:4px"><b>${esc(subj)}</b><span class="ex-muted" style="font-size:16px">科目平均 <b style="color:#1e293b;font-size:24px">${fmt(sAvg)}</b>${cAvg != null ? `　班級 <span style="color:#475569;font-size:18px">${fmt(cAvg)}</span>` : ""}</span></div>
+              <div class="ex-scroll"><table><thead><tr><th class="l">單元</th>${types.map(ty => `<th>${esc(ty)}</th>`).join("")}${hasPair ? "<th>學後→單元</th>" : ""}<th>診斷</th></tr></thead><tbody>`;
+            for (const u of units) {
+                const row = {}; list.filter(t => t.unit === u).forEach(t => { row[t.type] = t; });
+                const ts = Object.values(row), P = pass(ts[0]);
+                const a = row["學後測"] ? num(row["學後測"]) : null, b = row["單元測"] ? num(row["單元測"]) : null;
+                const absent = ts.some(t => t.mark === "缺" && t.makeup == null);
+                const failing = ts.filter(t => num(t) != null && num(t) < P && !(t.makeup != null && t.makeup >= P));
+                const below = ts.filter(t => num(t) != null && t.classAvg != null && num(t) < t.classAvg - 8 && !(t.makeup != null && t.makeup >= P));
+                const vals = ts.map(num).filter(v => v != null);
+                let chip = ["mute", "—"];
+                if (absent) chip = ["warn", "待補考"];
+                else if (failing.length) chip = a != null && b != null && a >= P && b < P ? ["warn", "學後會，單元測退步"] : a != null && b != null && a < P && b >= P ? ["ok", "已追上"] : ["warn", "需加強"];
+                else if (below.length) chip = ["warn", "低於班平均"];
+                else if (vals.length && vals.every(v => v >= s.top)) chip = ["good", "穩定優異"];
+                else if (vals.length) chip = ["ok", "穩定"];
+                h += `<tr><td class="l">${esc(u)}</td>${types.map(ty => { const t = row[ty]; if (!t) return `<td class="ex-muted">—</td>`;
+                    return `<td>${t.mark === "缺" && t.score == null ? `<b class="ex-sc low">缺</b>` : `<b class="ex-sc ${scCls(num(t), t, s)}">${fmt(num(t))}</b>`}${t.classAvg != null ? `<br><small class="ex-d">班 ${fmt(t.classAvg)}</small>` : ""}${t.makeup != null ? `<br><small class="ex-d">補考 ${fmt(t.makeup)}</small>` : ""}</td>`; }).join("")}`;
+                if (hasPair) { if (a != null && b != null) { const d = b - a; h += `<td><b style="color:${d >= 3 ? "#15803d" : d <= -3 ? "#be123c" : "#64748b"}">${d > 0 ? "+" : ""}${fmt(d)}</b></td>`; } else h += `<td class="ex-muted">—</td>`; }
+                h += `<td><span class="ex-chip ${chip[0]}">${chip[1]}</span></td></tr>`;
+            }
+            h += `</tbody></table></div></div>`;
+        }
+        return h + `</div>`;
+    }
+    const scCls = (v, t, s) => v == null || t.mark ? "" : v >= 100 ? "full" : v < passFor(t.subject, s.pass) ? "low" : "";   // 滿分綠、未達標紅
+    function drawStudent(box, sheets, pick, api) {
+        if (!sheets.length) { box.innerHTML = '<div class="ex-card" style="text-align:center;color:#64748b">這位學生還沒有成績單</div>'; return; }
+        const s = sheets.find(x => x.id === pick) || sheets[0];
+        s.tests = s.tests.slice().sort(testOrder);   // 依考試日期排，同一天再依科目、單元
+        const need = s.tests.filter(t => (t.mark === "缺" || (t.score != null && t.score < passFor(t.subject, s.pass))) && t.makeup == null);
+        const needAll = sheets.reduce((n, sh) => n + sh.tests.filter(t => (t.mark === "缺" || (t.score != null && t.score < passFor(t.subject, sh.pass))) && t.makeup == null).length, 0);   // 全期（所有已發布的成績單）   // 補考只有一次：有補考成績就不再算待補考
+        const hasAvg = s.tests.some(t => t.classAvg != null);
+        const gate = api && api.makeupGate ? api.makeupGate() : { ok: true };
+        const mkBtn = (t, i, k) => {
+            if (k !== "warn" || t.makeup != null || !api || !api.requestMakeup) return "";
+            if (t.requested) return `<br><span class="ex-chip ok" style="margin-top:4px">已登記補考</span><br><button class="ex-btn sm mk-btn" data-i="${i}" data-cancel="1" style="margin-top:4px">取消</button>`;
+            return `<br><button class="ex-btn sm mk-btn ${gate.ok || t.mark === "缺" ? "pri" : "off"}" data-i="${i}" style="margin:4px 0 0">登記補考</button>`;
+        };
+        box.innerHTML = `<div class="ex-card ex-stu">
+          <div class="ex-row ex-head"><h3>📊 我的平時考成績</h3>
+            <select class="ex-pick" aria-label="成績單期間">${sheets.map(x => `<option value="${esc(x.id)}"${x.id === s.id ? " selected" : ""}>${esc(x.grade)}　${period(x)}${x.published === false ? "（未發布）" : ""}</option>`).join("")}</select></div>
+          <div class="ex-tiles" style="grid-template-columns:repeat(${s.classAvgAll != null ? 4 : 3},minmax(0,1fr))">
+            <div class="ex-tile"><small>我的平均</small><b>${fmt(s.avg)}</b></div>
+            ${s.classAvgAll != null ? `<div class="ex-tile"><small>班上平均</small><b>${fmt(s.classAvgAll)}</b></div>` : ""}
+            <div class="ex-tile"><small>名次</small><b style="font-size:17px">${s.rank ? "第 " + s.rank + " 名" : s.tests.some(t => t.mark === "缺") ? "不排名" : "未進前三"}</b></div>
+            <div class="ex-tile"><small>待補考 本期</small><b style="color:${need.length ? "#be123c" : "inherit"}">${need.length}</b><small style="margin-top:1px">全期 <b style="display:inline;font-size:14px;color:${needAll ? "#be123c" : "inherit"}">${needAll}</b></small></div></div>
+          <div class="ex-scroll"><table><thead><tr><th class="l">測驗</th><th>我的分數</th>${hasAvg ? "<th>班平均</th>" : ""}<th>狀態</th></tr></thead><tbody>
+          ${s.tests.map((t, i) => {
+            const mk = t.makeup != null, absentT = t.mark === "缺";
+            // 缺考：補考成績直接登在成績欄，照一般成績判定；未達標：原成績不動，補考成績顯示在狀態欄
+            const [k, label] = mk && absentT ? status(t.makeup, null, s, t.subject) : mk && t.makeup >= passFor(t.subject, s.pass) ? ["ok", "補考通過"] : status(t.score, t.mark, s, t.subject);
+            return `<tr><td class="l">${esc(tname(t))}${t.date ? `<br><small class="ex-d">${shortD(t.date)}</small>` : ""}</td>
+            <td><b class="ex-sc ${scCls(mk && absentT ? t.makeup : t.score, t, s)}">${mk && absentT ? fmt(t.makeup) : t.mark ? esc(t.mark) : fmt(t.score)}</b>${mk && absentT ? `<br><small>（補考）</small>` : ""}${mk && !absentT ? `<br><small style="font-weight:700;color:#334155">補考 ${fmt(t.makeup)}</small>` : ""}</td>
+            ${hasAvg ? `<td>${fmt(t.classAvg)}</td>` : ""}<td><span class="ex-chip ${k}">${label}</span>${t.isNew ? `<br><span class="ex-new">新成績</span>` : ""}${mkBtn(t, i, k)}</td></tr>`; }).join("")}
+          </tbody></table></div>
+          ${diagHtml(s)}
+          <p class="ex-muted">國語、社會、自然 ${s.pass} 分以上達標，數學 ${MATH_PASS} 分以上達標，${s.top} 分以上優異。缺考不排名；名次只顯示前三名。</p>
+          </div>`;
+        box.querySelector(".ex-pick").onchange = e => drawStudent(box, sheets, e.target.value, api);
+        box.querySelectorAll(".mk-btn").forEach(btn => btn.addEventListener("click", async () => {
+            const t = s.tests[+btn.dataset.i], gate = api && api.makeupGate ? api.makeupGate() : { ok: true };
+            if (btn.dataset.cancel) {
+                if (!confirm("要取消這個測驗的補考登記嗎？")) return;
+            } else if (!gate.ok && t.mark !== "缺") { alert(gate.message); return; }   // 缺考不受 KPI 限制
+            else if (!confirm(`要登記補考：${tname(t)}？`)) return;
+            if (api && api.preview) { alert("這是老師預覽，學生本人登入後才能登記補考。"); return; }
+            try { await api.requestMakeup(s.id, t, !!btn.dataset.cancel); drawStudent(box, await api.myReport(), s.id, api); }
+            catch (e) { alert("失敗：" + (e.message || e)); }
+        }));
+    }
+    async function student(box, api) {
+        style();
+        try { drawStudent(box, await api.myReport(), undefined, api); }
+        catch (e) { box.innerHTML = ""; console.warn("成績讀取失敗", e); }
+    }
+
+    /* ---------- 讀診斷簿「匯出全部 CSV」 ---------- */
+    function parseCsv(text) {
+        const rows = []; let row = [], cell = "", q = false;
+        text = text.replace(/^﻿/, "");
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+            else if (ch === '"' && cell === "") q = true;
+            else if (ch === ",") { row.push(cell); cell = ""; }
+            else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+            else if (ch !== "\r") cell += ch;
+        }
+        if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+        return rows;
+    }
+    function readExport(text) {
+        const rows = parseCsv(text), head = (rows.shift() || []).map(x => x.trim());
+        const col = n => head.indexOf(n);
+        const need = ["班級", "期間", "姓名", "科目", "單元", "類型", "成績"];
+        if (need.some(n => col(n) < 0)) throw new Error("這不是診斷簿匯出的 CSV（缺少欄位）");
+        const mk = col("補考成績"), groups = new Map(), bad = [];
+        const num = v => v !== "" && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 200;
+        rows.forEach((r, i) => {
+            const g = n => String(r[col(n)] ?? "").trim();
+            if (!g("姓名") || (g("姓名") === "姓名" && g("成績") === "成績")) return;   // 多份貼在一起時，重複的標題列略過
+            const v = g("成績"), m = mk < 0 ? "" : String(r[mk] ?? "").trim();
+            if (!(v === "缺" || v === "X" || num(v)) || (m && !num(m)) || !g("科目") || !g("單元")) { bad.push(i + 2); return; }
+            const key = g("班級") + "｜" + g("期間");
+            if (!groups.has(key)) groups.set(key, { key, grade: g("班級"), period: g("期間"), rows: [] });
+            groups.get(key).rows.push({ name: g("姓名"), subject: g("科目"), unit: g("單元"), type: g("類型") || "測驗", date: (/^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$/.test(g("日期")) ? g("日期").replace(/\//g, "-").replace(/-(\d)(?=-|$)/g, "-0$1") : ""),
+                score: v === "缺" || v === "X" ? null : Number(v), mark: v === "缺" || v === "X" ? v : null, makeup: m ? Number(m) : null });
+        });
+        if (bad.length) throw new Error(`第 ${bad.slice(0, 5).join("、")} 列看不懂，整份沒有匯入`);
+        if (!groups.size) throw new Error("檔案裡沒有成績");
+        return [...groups.values()];
+    }
+    /* 期間「1130~1211」只有月日，年份要推算；老師可在匯入前修改 */
+    function guessDates(period, today) {
+        const m = String(period).match(/^(\d{2})(\d{2})~(\d{2})(\d{2})$/);
+        if (!m) return ["", ""];
+        let y = +today.slice(0, 4);
+        if (+m[1] > +today.slice(5, 7) + 1) y--;               // 例：1 月匯入 12 月的成績
+        const endY = m[3] + m[4] < m[1] + m[2] ? y + 1 : y;    // 跨年期間
+        return [`${y}-${m[1]}-${m[2]}`, `${endY}-${m[3]}-${m[4]}`];
+    }
+    const norm = s => String(s).replace(/\s/g, "");
+
+    /* ---------- 補考名單（獨立分頁） ---------- */
+    async function makeup(box, api) {
+        style();
+        // 補考名單：已登記、還沒有補考成績的人。補考成績匯入後會自動消失
+        let mkCard = "", shown = [];
+        try {
+            const KEEP = 5 * 86400000, now = Date.now();
+            // 還沒補考的在上面；已輸入補考成績的先保留 5 天（可修改），之後自動移出
+            // 缺考（absent）：第一次沒考，輸入的分數算他的成績；成績（含缺考補考後）未達標才有一次補考（makeup）
+            const isDone = m => m.kind === "absent" ? m.score != null : m.makeup != null;
+            const pend = (api.listMakeups ? await api.listMakeups() : []).filter(m => !isDone(m) || (m.scoredAt && now - new Date(m.scoredAt) < KEEP))
+                .sort((a, b) => isDone(a) - isDone(b) || tname(a).localeCompare(tname(b), "zh-Hant", { numeric: true }) || a.name.localeCompare(b.name, "zh-Hant") || String(a.createdAt).localeCompare(String(b.createdAt)));   // 依測驗名稱由上往下排
+            shown = pend;
+            const nTodo = pend.filter(m => !isDone(m)).length, nDone = pend.length - nTodo;
+            if (api.onMakeupCount) api.onMakeupCount(nTodo);
+            const minRate = api.makeupMinRate || 88;
+            if (!pend.length && api.listMakeups) mkCard = `<div class="ex-card"><div class="ex-row ex-head"><h3>補考名單</h3><span class="ex-chip mute">0 人次</span></div><p class="ex-muted">目前沒有人登記補考。學生在成績單登記後，會列在這裡。</p></div>`;
+            if (pend.length) {
+                mkCard = `<div class="ex-card"><div class="ex-row ex-head"><h3>補考名單</h3><span class="ex-chip ${nTodo ? "warn" : "mute"}">${nTodo} 人次待補考</span>${nDone ? `<span class="ex-chip ok">${nDone} 人次已補考（保留 5 天）</span>` : ""}</div>
+                  <div class="ex-scroll"><table><thead><tr><th class="l">學生</th><th>測驗</th><th>原成績</th><th>登記日</th><th>KPI</th><th>補考成績</th></tr></thead><tbody>
+                  ${pend.map((m, mi) => {
+                      const absent = m.kind === "absent", k = api.studentKpi ? api.studentKpi(m.studentId) : null;
+                      const low = !absent && k && k.total > 0 && Math.round(k.completed * 100 / k.total) < minRate;
+                      const d = new Date(m.createdAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", timeZone: "Asia/Taipei" });
+                      const done = isDone(m), left = done ? Math.max(1, Math.ceil((new Date(m.scoredAt).getTime() + KEEP - now) / 86400000)) : 0;
+                      return `<tr${done ? ' style="background:#f1f5f9"' : ""}><td class="l">${esc(m.name)}</td><td>${esc(tname(m))}</td><td class="${absent ? "" : "low"}">${absent ? "缺考" : fmt(m.score)}<br><small style="color:#64748b">${absent ? "補考算成績" : "補考一次"}</small></td><td>${esc(d)}</td>
+                        <td>${k && k.total ? `<span style="${low ? "color:#be123c;font-weight:700" : ""}">${k.completed}/${k.total}（${k.rate}%）</span>${low ? `<br><small>要先完成進度</small>` : ""}` : "—"}</td>
+                        ${api.setMakeup ? `<td style="white-space:nowrap"><input type="number" class="mk-in" data-i="${mi}" value="${done ? (absent ? m.score : m.makeup) : ""}" min="0" max="${m.top || 100}" step="0.5" inputmode="decimal" aria-label="${esc(m.name)}的補考成績" style="width:64px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px"><button class="ex-btn ${done ? "" : "pri "}sm mk-save" data-i="${mi}">${done ? "修改" : "儲存"}</button>${done && api.clearMakeup ? `<button class="ex-btn sm mk-clear" data-i="${mi}" style="color:#b91c1c">取消</button>` : ""}${done ? `<br><small style="color:#64748b">已補考，${left} 天後移出名單</small>` : ""}</td>` : "<td></td>"}</tr>`; }).join("")}
+                  </tbody></table></div>
+                  <p class="ex-muted">缺考的人輸入的分數，直接當作他的成績（寫在成績欄），分數沒達標還有一次補考機會；成績未達標的人輸入的是補考成績，不動原成績。補考只有一次，儲存後這一筆先保留 5 天（灰底），輸入錯了可以按「修改」，滿 5 天自動移出名單。缺考直接安排補考；未達標要全部項目 KPI 達 ${minRate}% 才安排（KPI 欄是全部項目完成數）。</p></div>`;
+            }
+        } catch (e) { console.warn("補考名單讀取失敗", e); }
+        // 下方：還沒補完的缺考／未達標總覽（所有已發布的成績單）。輸入新成績後，下次畫面更新就會自動消失
+        let owedCard = "";
+        try {
+            if (api.listSheets && api.loadSheet) {
+                const shs = (await api.listSheets()).filter(x => x.published);
+                const ds = await Promise.all(shs.map(x => api.loadSheet(x.id)));
+                const by = new Map();
+                ds.forEach(({ sheet: S, tests, scores, students, requests }) => {
+                    const rows = students.filter(st => scores.some(x => x.studentId === st.id));
+                    tests.slice().sort(testOrder).forEach(t => rows.forEach(st => {
+                        const c = scores.find(x => x.testId === t.id && x.studentId === st.id) || {};
+                        const absent = c.mark === "缺" || (!c.mark && c.score == null && scores.some(x => x.testId === t.id && x.score != null));
+                        const low = !absent && c.score != null && c.score < passFor(t.subject, S.pass) && c.makeup == null;
+                        if (!absent && !low) return;
+                        const reg = (requests || []).some(q => q.student_id === st.id && q.subject === t.subject && q.unit === t.unit && q.type === t.type && (!absent || q.kind === "absent"));
+                        if (!by.has(st.id)) by.set(st.id, { name: st.name, grade: S.grade || st.grade, school: st.school || "", st, items: [] });
+                        by.get(st.id).items.push({ t, absent, reg, score: c.score });
+                    }));
+                });
+                const gradeOrd = (window.appData && window.appData.grades) || [], gr = g => { const i = gradeOrd.indexOf(g); return i < 0 ? 9999 : i; }, cm = (x, y) => String(x || "").localeCompare(String(y || ""), "zh-Hant", { numeric: true });
+                const list = [...by.values()].sort((a, b) => gr(a.grade) - gr(b.grade) || cm(a.grade, b.grade) || cm(a.school, b.school) || cm(a.name, b.name));
+                const nAbs = list.reduce((n, x) => n + x.items.filter(i => i.absent).length, 0), nLow = list.reduce((n, x) => n + x.items.filter(i => !i.absent).length, 0);
+                owedCard = list.length ? `<div class="ex-card"><div class="ex-row ex-head"><h3>缺考與未達標總覽</h3><span class="ex-chip warn">缺考 ${nAbs} 項</span><span class="ex-chip warn">未達標 ${nLow} 項</span></div>
+                  <div class="ex-scroll ex-owed-t"><table><thead><tr><th class="l">學生</th><th>缺考</th><th>未達標</th><th class="l">要補的項目</th></tr></thead><tbody>
+                  ${list.map(x => { const a = x.items.filter(i => i.absent), l = x.items.filter(i => !i.absent);
+                      const pill = i => `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:3px 10px 3px 4px;border:1px solid ${i.absent ? "#fecaca" : "#fde68a"};background:${i.absent ? "#fff1f2" : "#fffbeb"};border-radius:999px;font-size:13px;white-space:nowrap"><b style="background:${i.absent ? "#be123c" : "#b45309"};color:#fff;border-radius:999px;padding:1px 8px;font-weight:700">${i.absent ? "缺考" : "未達標 " + fmt(i.score)}</b>${esc(tname(i.t))}${i.reg ? ` <small style="color:#1d4ed8;font-weight:700">已登記</small>` : ""}</span>`;
+                      return `<tr><td class="l" style="white-space:nowrap"><b>${esc(x.name)}</b><br><small style="color:#64748b">${esc([x.grade, x.school].filter(Boolean).join("　"))}</small></td><td class="${a.length ? "low" : ""}">${a.length}</td><td class="${l.length ? "low" : ""}">${l.length}</td>
+                      <td class="l" style="min-width:260px;white-space:normal">${[...a, ...l].map(pill).join("")}</td></tr>`; }).join("")}</tbody></table></div>
+                  <div class="ex-owed-m">${list.map(x => { const a = x.items.filter(i => i.absent), l = x.items.filter(i => !i.absent);
+                      const row = i => `<div style="display:flex;align-items:center;gap:6px;margin:0 0 5px;padding:4px 10px;border-radius:10px;background:${i.absent ? "#fff1f2" : "#fffbeb"};font-size:14px"><span>${esc(tname(i.t))}</span>${i.absent ? "" : `<b style="color:#b45309">${fmt(i.score)} 分</b>`}${i.reg ? `<small style="margin-left:auto;color:#1d4ed8;font-weight:700;flex:none">已登記</small>` : ""}</div>`;
+                      const sec = (arr, name, col, bg) => arr.length ? `<div style="margin-top:8px"><div style="display:flex;align-items:center;gap:8px;color:${col};font-weight:800;font-size:13px;margin-bottom:4px"><span>${name}</span><span style="background:${col};color:#fff;border-radius:999px;padding:0 8px">${arr.length} 項</span></div>${arr.map(row).join("")}</div>` : "";
+                      const chip = (arr, name, col) => arr.length ? `<span style="display:inline-flex;align-items:center;gap:5px;color:${col};font-weight:800;font-size:14px">${name}<span style="background:${col};color:#fff;border-radius:999px;padding:0 9px;font-size:13px">${arr.length} 項</span></span>` : "";
+                      return `<div style="border-top:1px solid #e2e8f0;padding:10px 0"><details class="ex-owed-d"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(x.name)}</b><small style="color:#64748b">${esc([x.grade, x.school].filter(Boolean).join("　"))}</small><span style="width:100%;display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:10px;background:#f8fafc">${chip(a, "缺考", "#be123c")}${chip(l, "未達標", "#b45309")}<span class="ex-owed-ar" style="margin-left:auto;font-size:12px;font-weight:700;color:#475569">點開看 ▾</span></span></summary>${sec(a, "缺考", "#be123c", "#fff1f2")}${sec(l, "未達標", "#b45309", "#fffbeb")}</details>`; }).join("")}</div>
+                  <p class="ex-muted">這裡是還沒補完的項目：缺考的還沒有成績，或成績未達標、還沒有補考成績。已登記的會同時出現在上面的補考名單；輸入成績後，這一項就會自動從這裡消失。</p></div>`
+                  : `<div class="ex-card"><div class="ex-row ex-head"><h3>缺考與未達標總覽</h3><span class="ex-chip mute">0 項</span></div><p class="ex-muted">目前沒有缺考或未達標的項目。</p></div>`;
+            }
+        } catch (e) { console.warn("缺考總覽讀取失敗", e); }
+        box.innerHTML = (mkCard || `<div class="ex-card">補考名單讀取失敗，請稍後再試。</div>`) + owedCard;
+        box.querySelectorAll(".mk-clear").forEach(btn => btn.addEventListener("click", async () => {
+            const m = shown[+btn.dataset.i];
+            const absent = m.kind === "absent";
+            if (!confirm(`${m.name}　${tname(m)}\n\n要取消這筆${absent ? "成績" : "補考成績"}嗎？\n${absent ? "會回到「缺考」，" : ""}這位同學會回到未輸入的狀態，留在名單上，可以重新輸入。`)) return;
+            btn.disabled = true;
+            try { await api.clearMakeup(m); } catch (e) { btn.disabled = false; alert(/has makeup/.test(e.message || "") ? "這位同學已經又登記了補考，請先取消補考成績。" : "取消失敗：" + (e.message || e)); return; }
+            makeup(box, api);
+        }));
+        box.querySelectorAll(".mk-save").forEach(btn => btn.addEventListener("click", async () => {
+            const m = shown[+btn.dataset.i], inp = box.querySelector(`.mk-in[data-i="${btn.dataset.i}"]`), v = inp.value.trim();
+            if (v === "" || isNaN(Number(v)) || Number(v) < 0 || Number(v) > (m.top || 100)) { alert(`請輸入 0～${m.top || 100} 的補考成績`); inp.focus(); return; }
+            if (!confirm(`${m.name}　${tname(m)}\n補考成績：${Number(v)} 分\n\n補考只有一次。儲存後會先保留在名單 5 天，期間可以修改，確定嗎？`)) return;
+            btn.disabled = true;
+            try { await api.setMakeup(m, Number(v)); } catch (e) { btn.disabled = false; alert("儲存失敗：" + (e.message || e)); return; }
+            makeup(box, api);
+        }));
+    }
+
+    /* ---------- 老師 ---------- */
+    async function teacher(box, api, state) {
+        style();
+        state = state || { sheetId: "", imp: null };
+        const redraw = () => teacher(box, api, state);
+        const run = async fn => { try { await fn(); } catch (e) { alert("失敗：" + (e.message || e)); } await redraw(); };
+        let sheets, datas = [];
+        const pkey = x => x.start + "|" + x.end, gnum = g => "一二三四五六".indexOf(String(g).charAt(0));
+        try {
+            sheets = await api.listSheets();
+            if (!sheets.some(s => s.id === state.sheetId)) state.sheetId = sheets[0]?.id || "";
+            const cur = sheets.find(s => s.id === state.sheetId);
+            // 同一期間的各年級排在一起：五年級在上、六年級在下
+            const group = cur ? sheets.filter(x => pkey(x) === pkey(cur)).sort((a, b) => gnum(a.grade) - gnum(b.grade)) : [];
+            datas = await Promise.all(group.map(x => api.loadSheet(x.id)));
+        } catch (e) { box.innerHTML = `<div class="ex-card">成績資料讀取失敗：${esc(e.message || e)}</div>`; return; }
+
+        const imp = state.imp;
+        let h = `<div class="ex-card"><div class="ex-row ex-head"><h3>從診斷簿匯入</h3></div>
+            <div class="ex-row"><input type="file" class="i-file" accept=".csv,text/csv" aria-label="選擇診斷簿匯出的 CSV"></div>
+            <div style="margin-top:8px"><div class="ex-muted">貼上診斷簿「複製給學習通」或「複製全部班級」的內容：</div>
+              <textarea class="i-text" style="min-height:70px;margin-top:6px" placeholder="在這裡貼上"></textarea><button class="ex-btn pri i-read" style="margin-top:6px">讀取貼上的內容</button></div>
+            <p class="ex-muted">在診斷簿「班級成績單」按「複製給學習通」，回到這裡貼上；或用「資料管理」匯出的 CSV 檔。成績請在診斷簿修改後重新匯入。</p>`;
+        const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
+        const roster0 = imp ? api.roster() : [], grades0 = [...new Set(roster0.map(s => s.grade))];
+        const autoPlan = G => {
+            if (!grades0.includes(G.grade)) return { G, why: `目前登入的班級沒有${G.grade}的學生，請切換到有${G.grade}的班級再匯入` };
+            const pool = roster0.filter(s => s.grade === G.grade), names = [...new Set(G.rows.map(r => r.name))];
+            const match = new Map(names.map(n => { const hit = pool.filter(s => norm(s.name) === norm(n)); return [n, hit.length === 1 ? hit[0].id : ""]; }));
+            const used = [...match.values()].filter(Boolean);
+            const [start, end] = guessDates(G.period, today);
+            if (!start) return { G, why: "期間格式看不懂" };
+            if (used.length !== new Set(used).size) return { G, why: "有兩個姓名對到同一位學生" };
+            if (!used.length) return { G, why: "沒有對得到的學生" };
+            return { G, grade: G.grade, match, start, end, count: used.length, skipped: names.filter(n => !match.get(n)),
+                old: sheets.find(x => x.grade === G.grade && x.start === start && x.end === end) };
+        };
+        const buildTests = (G, match) => {
+            const tests = new Map();
+            G.rows.forEach(r => {
+                const sid = match.get(r.name); if (!sid) return;
+                const k = [r.subject, r.unit, r.type].join("|");
+                if (!tests.has(k)) tests.set(k, { subject: r.subject, unit: r.unit, type: r.type, date: r.date || "", scores: [] });
+                tests.get(k).scores.push({ student_id: sid, score: r.score, mark: r.mark, makeup: r.makeup });
+            });
+            return [...tests.values()];
+        };
+        const batch = imp && imp.groups.length > 1 ? imp.groups.map(autoPlan) : [];
+        const batchOk = batch.filter(b => !b.why);
+        let plan = null;
+        if (imp) {
+            const G = imp.groups[imp.pick], roster = api.roster(), grades = [...new Set(roster.map(s => s.grade))];
+            const grade = imp.grade ?? (grades.includes(G.grade) ? G.grade : "");
+            const pool = roster.filter(s => s.grade === grade);
+            const names = [...new Set(G.rows.map(r => r.name))];
+            const match = new Map(names.map(n => {
+                if (imp.map[n] !== undefined) return [n, imp.map[n]];
+                const hit = pool.filter(s => norm(s.name) === norm(n));
+                return [n, hit.length === 1 ? hit[0].id : ""];
+            }));
+            const used = [...match.values()].filter(Boolean), dup = used.length !== new Set(used).size;
+            const skipped = names.filter(n => !match.get(n));
+            const old = grade && sheets.find(s => s.grade === grade && s.start === imp.start && s.end === imp.end);
+            plan = { G, grade, match, old, ok: grade && imp.start && imp.end >= imp.start && used.length && !dup };
+            h += `<hr style="border:0;border-top:1px solid #e2e8f0;margin:10px 0">`;
+            if (batch.length) h += `<div class="ex-card" style="background:#f8fafc"><b>內容裡有 ${batch.length} 份成績單</b>，可以一次全部匯入（匯入後都是「未發布」，之後再個別發布）。
+              <ul style="margin:6px 0 6px 18px;padding:0">${batch.map(b => b.why
+                ? `<li style="color:#be123c">${esc(b.G.grade)}　${esc(b.G.period)}：不會匯入（${esc(b.why)}）</li>`
+                : `<li>${esc(b.grade)}　${esc(b.G.period)}：${b.count} 位${b.skipped.length ? `，<span style="color:#be123c">${b.skipped.length} 位對不到（${esc(b.skipped.join("、"))}）</span>` : ""}${b.old ? `，會覆蓋已匯入的${b.old.published ? "<b>（已發布，家長立刻看到新分數）</b>" : ""}` : ""}</li>`).join("")}</ul>
+              <button class="ex-btn pri i-all"${batchOk.length ? "" : " disabled"}>全部匯入（${batchOk.length} 份）</button>
+              <span class="ex-muted"> 姓名對不到的要個別處理，請在下面選單挑那一份。</span></div>`;
+            h += `<div class="ex-row"><label>檔案中的成績單 <select class="i-pick">${imp.groups.map((g, i) => `<option value="${i}"${i === imp.pick ? " selected" : ""}>${esc(g.grade)}　${esc(g.period)}</option>`).join("")}</select></label>
+              <label>匯到年級 <select class="i-grade"><option value="">請選擇</option>${grades.map(g => `<option${g === grade ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label></div>
+              <div class="ex-row" style="margin-top:8px"><input type="date" class="i-start" value="${esc(imp.start)}" aria-label="開始日期">～<input type="date" class="i-end" value="${esc(imp.end)}" aria-label="結束日期"></div>
+              ${grade ? `<div class="ex-scroll" style="margin-top:8px"><table><thead><tr><th class="l">診斷簿姓名</th><th>對應的學生</th></tr></thead><tbody>
+                ${names.map(n => `<tr><td class="l">${esc(n)}</td><td><select class="i-map" data-n="${esc(n)}"><option value="">不匯入</option>${pool.map(s => `<option value="${esc(s.id)}"${match.get(n) === s.id ? " selected" : ""}>${esc(s.name)}${s.school ? "（" + esc(s.school) + "）" : ""}</option>`).join("")}</select></td></tr>`).join("")}
+                </tbody></table></div>` : ""}
+              ${dup ? `<p class="ex-muted" style="color:#be123c">有兩個姓名對到同一位學生，請修正。</p>` : ""}
+              ${grade && skipped.length ? `<p class="ex-muted" style="color:#be123c">這 ${skipped.length} 位不會匯入：${esc(skipped.join("、"))}</p>` : ""}
+              ${old ? `<p class="ex-muted">這個年級和期間已經匯過：分數會整份換新，發布狀態保留。${old.published ? "<b>目前是已發布，匯入後家長立刻看到新分數。</b>" : ""}</p>` : ""}
+              <div class="ex-row" style="margin-top:8px"><button class="ex-btn pri i-go"${plan.ok ? "" : " disabled"}>${old ? "覆蓋匯入" : "匯入"}</button><button class="ex-btn i-cancel">取消</button></div>`;
+        }
+        h += `</div>`;
+
+        if (datas.length) {
+            const periods = []; sheets.forEach(x => { if (!periods.some(p => pkey(p) === pkey(x))) periods.push(x); });
+            const curKey = pkey(datas[0].sheet), allPub = datas.every(d => d.sheet.published), nPub = datas.filter(d => !d.sheet.published).length;
+            h += `<div class="ex-card"><div class="ex-row ex-head"><h3>已匯入的成績單</h3>
+                <select class="ex-period" aria-label="期間">${periods.map(p => `<option value="${esc(p.id)}"${pkey(p) === curKey ? " selected" : ""}>${period(p)}${sheets.some(x => pkey(x) === pkey(p) && !x.published) ? "（有未發布）" : ""}</option>`).join("")}</select>
+                <button class="ex-btn pri p-pub">${allPub ? "收回這一期" : `發布這一期（${datas.map(d => d.sheet.grade).join("、")}）`}</button></div></div>`;
+            datas.forEach(({ sheet: S, tests: tests0, scores, students, requests }) => {
+                const tests = tests0.slice().sort(testOrder);   // 依考試日期排，同一天再依科目、單元
+                const rows = students.filter(st => scores.some(x => x.studentId === st.id));
+                const cell = (t, st) => {
+                    const c = scores.find(x => x.testId === t.id && x.studentId === st.id) || {};
+                    const absent = c.mark === "缺" || (!c.mark && c.score == null && scores.some(x => x.testId === t.id && x.score != null));
+                    const low = absent || (c.score != null && c.score < passFor(t.subject, S.pass));   // 低於達標分標紅（國語社會自然 90、數學 85），100 分才標綠
+                    return `<td class="${low ? "low" : c.score != null && c.score >= 100 ? "top" : ""}">${absent ? "缺" : c.mark ? esc(c.mark) : fmt(c.score)}${c.makeup != null ? `<br><small>補考 ${fmt(c.makeup)}</small>` : ""}${(() => {
+                        const reg = (requests || []).some(q => q.student_id === st.id && q.subject === t.subject && q.unit === t.unit && q.type === t.type && (!absent || q.kind === "absent"));
+                        const ab = (cancel) => `data-sh="${esc(S.id)}" data-tid="${esc(t.id)}" data-sid="${esc(st.id)}"${cancel ? ' data-cancel="1"' : ""}`;
+                        if (absent && api.registerAbsent) return reg ? `<br><small style="color:#1d4ed8">已登記補考</small> <button class="ex-btn sm a-reg" ${ab(true)}>取消</button>` : `<br><button class="ex-btn sm a-reg" ${ab(false)} title="代這位學生登記缺考補考">登記補考</button>`;
+                        return reg ? `<br><small style="color:#1d4ed8">已登記補考</small>` : "";
+                    })()}</td>`;
+                };
+                h += `<div class="ex-card"><div class="ex-row ex-head"><h3>${esc(S.grade)}</h3><span class="ex-chip ${S.published ? "good" : "mute"}">${S.published ? "已發布：家長看得到" : "未發布：只有老師看得到"}</span>
+                    <span class="ex-row"><button class="ex-btn red s-del" data-id="${esc(S.id)}">刪除</button></span></div>
+                  <div class="ex-scroll"><table><thead><tr><th class="l">姓名</th>${tests.map(t => `<th>${esc(tname(t))}${t.date ? `<br><small style="font-weight:400">${shortD(t.date)}</small>` : ""}</th>`).join("")}</tr></thead><tbody>
+                    ${rows.map(st => `<tr><td class="l">${esc(st.name)}</td>${tests.map(t => cell(t, st)).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+            });
+        }
+        box.innerHTML = h;
+
+        const q = s => box.querySelector(s), on = (s, ev, f) => box.querySelectorAll(s).forEach(el => el.addEventListener(ev, () => f(el)));
+        const setPeriod = () => { const G = state.imp.groups[state.imp.pick]; [state.imp.start, state.imp.end] = guessDates(G.period, new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" })); state.imp.grade = undefined; state.imp.map = {}; };
+        const load = text => {
+            try {
+                state.imp = { groups: readExport(text), pick: 0, map: {} };
+                state.imp.pick = state.imp.groups.length - 1;
+                setPeriod();
+            } catch (e) { state.imp = null; alert(e.message || e); }
+            redraw();
+        };
+        on(".i-file", "change", async el => {
+            const f = el.files[0]; if (!f) return;
+            const buf = await f.arrayBuffer();
+            let text;
+            try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+            catch (_) { text = new TextDecoder("big5").decode(buf); }   // 用 Excel 另存過的檔案
+            load(text);
+        });
+        on(".i-read", "click", () => { const t = q(".i-text").value; if (!t.trim()) { alert("請先貼上內容"); return; } load(t); });
+        on(".i-pick", "change", el => { state.imp.pick = +el.value; setPeriod(); redraw(); });
+        on(".i-grade", "change", el => { state.imp.grade = el.value; state.imp.map = {}; redraw(); });
+        on(".i-start", "change", el => { state.imp.start = el.value; redraw(); });
+        on(".i-end", "change", el => { state.imp.end = el.value; redraw(); });
+        on(".i-map", "change", el => { state.imp.map[el.dataset.n] = el.value; redraw(); });
+        on(".i-cancel", "click", () => { state.imp = null; redraw(); });
+        on(".i-go", "click", el => {
+            el.disabled = true;
+            run(async () => {
+                state.sheetId = await api.importSheet({ grade: plan.grade, start: state.imp.start, end: state.imp.end, tests: buildTests(plan.G, plan.match) });
+                state.imp = null;
+            });
+        });
+        on(".i-all", "click", el => {
+            el.disabled = true;
+            run(async () => {
+                let done = 0;
+                try {
+                    for (const b of batchOk) { state.sheetId = await api.importSheet({ grade: b.grade, start: b.start, end: b.end, tests: buildTests(b.G, b.match) }); done++; }
+                } catch (e) { alert(`已匯入 ${done} 份，第 ${done + 1} 份（${batchOk[done].grade} ${batchOk[done].G.period}）失敗：${e.message || e}`); return; }
+                state.imp = null;
+                alert(`已匯入 ${done} 份成績單，都還是「未發布」。`);
+            });
+        });
+        on(".ex-period", "change", el => { state.sheetId = el.value; redraw(); });
+        on(".p-pub", "click", () => {
+            const to = !datas.every(d => d.sheet.published);
+            if (!to && !confirm("確定收回？家長就看不到這一期的成績了。")) return;
+            run(() => Promise.all(datas.map(d => api.updateSheet(d.sheet.id, { published: to }))));
+        });
+        on(".a-reg", "click", el => {
+            const D = datas.find(x => x.sheet.id === el.dataset.sh), T = D && D.tests.find(x => x.id === el.dataset.tid), St = D && D.students.find(x => x.id === el.dataset.sid);
+            if (!T || !St) return;
+            const cancel = !!el.dataset.cancel;
+            if (!confirm(cancel ? `要取消 ${St.name} 的 ${tname(T)} 補考登記嗎？` : `代 ${St.name} 登記補考：${tname(T)}？\n\n登記後會出現在「補考名單」，補考成績在那裡輸入。`)) return;
+            run(() => api.registerAbsent(D.sheet.id, T, St.id, cancel));
+        });
+        on(".s-del", "click", el => { const S = datas.find(x => x.sheet.id === el.dataset.id).sheet; if (confirm(`確定刪除${S.grade}這份成績單？分數會一起刪除。`)) run(() => api.deleteSheet(S.id)); });
+    }
+
+    return { student, teacher, makeup, readExport, guessDates };
+})();
+
+/* ----- 平時考成績：Supabase 存取與掛勾 ----- */
+const examApi_ = {
+    roster: () => examStudents_(),
+    async listSheets() {
+        const rows = sbCheck_(await sb.from("exam_sheets").select("*").eq("class_id", window.appData.me.classId).order("end_date", { ascending: false }), "讀取成績單失敗");
+        return rows.map(examMapSheet_);
+    },
+    async loadSheet(id) {
+        const sheet = examMapSheet_(sbCheck_(await sb.from("exam_sheets").select("*").eq("id", id).single(), "讀取成績單失敗"));
+        const tests = sbCheck_(await sb.from("exam_tests").select("id,subject,unit,type,test_date").eq("sheet_id", id).order("subject").order("created_at"), "讀取測驗失敗").map(t => Object.assign({}, t, { date: t.test_date }));
+        const ids = tests.map(t => t.id);
+        const rows = ids.length ? await sbSelectAll_(() => sb.from("exam_scores").select("*").in("test_id", ids).order("test_id").order("student_id")) : [];
+        const num = v => v == null ? null : Number(v);
+        const scores = rows.map(r => ({ testId: r.test_id, studentId: r.student_id, score: num(r.score), mark: r.mark, makeup: num(r.makeup) }));
+        const requests = sbCheck_(await sb.from("exam_makeup_requests").select("student_id,subject,unit,type,kind").eq("sheet_id", id), "讀取補考登記失敗");
+        return { sheet, tests, scores, requests, students: examStudents_().filter(x => x.grade === sheet.grade) };
+    },
+    async updateSheet(id, patch) { sbDo_(await sb.from("exam_sheets").update(patch).eq("id", id), "儲存失敗"); },
+    async deleteSheet(id) { sbDo_(await sb.from("exam_sheets").delete().eq("id", id), "刪除失敗"); },
+    async importSheet(v) {
+        return sbDo_(await sb.rpc("teacher_import_exam", { p_grade: v.grade, p_start: v.start, p_end: v.end, p_tests: v.tests }), "匯入失敗");
+    },
+    async studentReport(id) { return sbCheck_(await sb.rpc("teacher_get_student_exam", { p_student: String(id) }), "讀取成績失敗") || []; },
+    async listMakeups() {
+        const reqs = sbCheck_(await sb.from("exam_makeup_requests").select("*").order("created_at"), "讀取補考登記失敗");
+        if (!reqs.length) return [];
+        const sheetIds = [...new Set(reqs.map(r => r.sheet_id))], sids = [...new Set(reqs.map(r => r.student_id))];
+        const sheets = sbCheck_(await sb.from("exam_sheets").select("*").in("id", sheetIds), "讀取成績單失敗");
+        const tests = sbCheck_(await sb.from("exam_tests").select("id,sheet_id,subject,unit,type").in("sheet_id", sheetIds), "讀取測驗失敗");
+        const rows = tests.length ? await sbSelectAll_(() => sb.from("exam_scores").select("*").in("test_id", tests.map(t => t.id)).in("student_id", sids).order("test_id").order("student_id")) : [];
+        const names = new Map(examStudents_().map(x => [x.id, x.name])), num = v => v == null ? null : Number(v);
+        return reqs.map(r => {
+            const sh = sheets.find(x => x.id === r.sheet_id), t = tests.find(x => x.sheet_id === r.sheet_id && x.subject === r.subject && x.unit === r.unit && x.type === r.type);
+            const sc = t ? rows.find(x => x.test_id === t.id && x.student_id === r.student_id) : null;
+            return { studentId: r.student_id, name: names.get(r.student_id) || r.student_id, grade: sh ? sh.grade : "", subject: r.subject, unit: r.unit, type: r.type,
+                kind: r.kind, scoredAt: r.scored_at, sheetId: r.sheet_id, top: sh ? Number(sh.top_score) : 100, createdAt: r.created_at, score: sc ? num(sc.score) : null, mark: sc ? sc.mark : null, makeup: sc ? num(sc.makeup) : null };
+        });
+    },
+    async setMakeup(m, score) {   // 老師登記補考成績（只一次、不動原成績）；成功後讓兩邊的畫面下次重畫
+        sbDo_(await sb.rpc("teacher_set_makeup", { p_sheet: m.sheetId, p_subject: m.subject, p_unit: m.unit, p_type: m.type, p_student: m.studentId, p_score: score, p_kind: m.kind || "makeup" }), "儲存補考成績失敗");
+        examTeacherKey_ = ""; examStudentKey_ = "";
+    },
+    async clearMakeup(m) {   // 取消這筆輸入（5 天內）：補考欄清空；缺考階段還原成缺考；登記保留
+        sbDo_(await sb.rpc("teacher_clear_makeup", { p_sheet: m.sheetId, p_subject: m.subject, p_unit: m.unit, p_type: m.type, p_student: m.studentId, p_kind: m.kind || "makeup" }), "取消失敗");
+        examTeacherKey_ = ""; examStudentKey_ = "";
+    },
+    async registerAbsent(sheetId, t, studentId, cancel) {   // 老師代學生登記（或取消）缺考補考
+        sbDo_(await sb.rpc("teacher_register_absent", { p_sheet: sheetId, p_subject: t.subject, p_unit: t.unit, p_type: t.type, p_student: studentId, p_cancel: !!cancel }), "登記失敗");
+        examTeacherKey_ = ""; examStudentKey_ = "";
+        try { examApi_.listMakeups().then(l => examSetBadge_(l.filter(m => (m.kind === "absent" ? m.score : m.makeup) == null).length)); } catch (e) { }
+    },
+    studentKpi: id => getStudentKpi(id, 'all'),
+    makeupMinRate: 88,
+    onMakeupCount: n => examSetBadge_(n),
+    async requestMakeup(sheetId, t, cancel) {
+        return sbDo_(await sb.rpc("student_request_makeup", { p_sheet: sheetId, p_subject: t.subject, p_unit: t.unit, p_type: t.type, p_cancel: !!cancel }), "登記失敗");
+    },
+    async myReport() { return sbCheck_(await sb.rpc("get_my_exam_report"), "讀取成績失敗") || []; }
+};
+function examMapSheet_(r) {
+    return { id: r.id, grade: r.grade, start: r.start_date, end: r.end_date, top: r.top_score, pass: r.pass_score, comment: r.comment || "", published: r.published };
+}
+function examStudents_() {
+    const a = window.appData, cid = a.me && a.me.classId;
+    const ids = new Set((a.classStudents || []).filter(x => x.classId === cid).map(x => x.studentId));
+    return a.students.filter(x => ids.has(x.id)).sort((x, y) => x.name.localeCompare(y.name, "zh-Hant"));
+}
+let examTeacherKey_ = "", examStudentKey_ = "", examStudentAt_ = 0;
+function renderTeacherExam_() {
+    const key = window.appData.me?.classId || "";
+    const box = document.getElementById("teacherExamTab");
+    // 同一班已經畫過就不重畫，避免背景同步蓋掉正在輸入的分數
+    if (key === examTeacherKey_ && box.childElementCount) return;
+    examTeacherKey_ = key;
+    box.innerHTML = "<div></div>";
+    ExamUI.teacher(box.firstChild, examApi_);
+}
+let stPane_ = "task";
+let exLatestScored_ = 0, exSeenMs_ = 0, exSeenOn_ = false;
+function setStudentPane_(p) {
+    stPane_ = p;
+    if (p === "score" && exSeenOn_ && exLatestScored_ > exSeenMs_ && !isTeacherLoggedIn) {   // 學生打開成績單：紅點消失；「看過了」記在資料庫（登入帳號），換裝置也不會再出現
+        const upto = exLatestScored_ + 1;   // +1 毫秒：資料庫時間比毫秒更細，避免剛好差一點點又被當成新的
+        exSeenMs_ = upto;
+        document.getElementById("stScoreDot")?.classList.add("hidden");
+        sb.rpc("mark_my_exam_seen", { p_upto: new Date(upto).toISOString() }).then(r => { if (r.error) console.warn("記錄已看失敗", r.error.message); });
+    }
+    [["task", "Task"], ["cb", "Cb"], ["score", "Score"]].forEach(([k, n]) => {
+        const on = k === p;
+        document.getElementById("stPane" + n)?.classList.toggle("hidden", !on);
+        const b = document.getElementById("stTab" + n);
+        if (b) { b.setAttribute("aria-selected", on); b.className = "relative rounded-xl border-2 px-1 py-2.5 font-bold text-sm " + (on ? "bg-[#0A60C4] border-[#0A60C4] text-white" : "bg-white border-slate-300 text-slate-600"); }
+    });
+}
+/* 全部項目的 KPI（四捨五入到整數）沒到 88% 不能登記補考（沒有任何項目就不擋）。目前只擋畫面；之後開放給學生時要在資料庫也擋 */
+const EXAM_MAKEUP_MIN_RATE_ = 88;
+function examSetBadge_(n) {
+    const el = document.getElementById("examBadge"); if (!el) return;
+    el.textContent = n; el.classList.toggle("hidden", !n);
+    el.title = n + " 人次待補考";
+}
+let examBadgeAt_ = 0;
+function examRefreshBadge_() {   // 不用打開「平時考成績」就能看到有人登記補考；每分鐘最多查一次
+    if (Date.now() - examBadgeAt_ < 60000) return;
+    examBadgeAt_ = Date.now();
+    examApi_.listMakeups().then(l => examSetBadge_(l.filter(m => (m.kind === "absent" ? m.score : m.makeup) == null).length)).catch(() => {});
+}
+function examMakeupGate_(studentId) {
+    const k = getStudentKpi(studentId, 'all');
+    if (k.total === 0 || Math.round(k.completed * 100 / k.total) >= EXAM_MAKEUP_MIN_RATE_) return { ok: true };
+    return { ok: false, message: `全部項目的 KPI 是 ${k.completed}/${k.total}（${k.rate}%），還沒有達到 ${EXAM_MAKEUP_MIN_RATE_}%。\n\n請先把作業與考卷完成、並請老師審核通過，達到 ${EXAM_MAKEUP_MIN_RATE_}% 才能登記補考。` };
+}
+function renderStudentExam_(studentId) {
+    const box = document.getElementById("studentExamBox"), soon = document.getElementById("stScoreSoon");
+    if (!box) return;
+    setStudentPane_(stPane_);
+    // 老師（切到學生端預覽）看指定學生；學生／家長登入後看自己已發布的成績單（資料庫只回傳自己的、而且已發布的）
+    soon?.classList.add("hidden");
+    if (studentId === examStudentKey_ && Date.now() - examStudentAt_ < 30000) return;
+    examStudentKey_ = studentId; examStudentAt_ = Date.now();
+    box.innerHTML = "<div></div>";
+    ExamUI.student(box.firstChild, Object.assign({}, examApi_, {
+        myReport: async () => {
+            if (isTeacherLoggedIn) return examApi_.studentReport(studentId);
+            const rep = await examApi_.myReport();
+            // 老師登記補考／缺考補考成績後，學生端成績單按鈕出現紅點、該測驗標「新成績」；打開成績單後清掉（記在資料庫，不是瀏覽器）
+            let seen = Infinity, ok = false;
+            try { const r = await sb.rpc("get_my_exam_seen"); if (!r.error && r.data) { seen = Date.parse(r.data) || 0; ok = true; } } catch (e) { }   // 讀不到就不顯示紅點，免得亂提醒
+            exSeenOn_ = ok; exSeenMs_ = ok ? seen : 0;
+            let latest = 0, fresh = 0;
+            rep.forEach(sh => (sh.tests || []).forEach(t => {
+                const at = t.scoredAt ? Date.parse(t.scoredAt) : 0;
+                if (at > latest) latest = at;
+                t.isNew = ok && at > seen;
+                if (t.isNew) fresh++;
+            }));
+            exLatestScored_ = latest;
+            const dot = document.getElementById("stScoreDot");
+            if (dot) { dot.textContent = fresh; dot.classList.toggle("hidden", !fresh || stPane_ === "score"); dot.title = fresh + " 筆新的補考成績"; }
+            if (fresh && stPane_ === "score") { exSeenMs_ = latest + 1; sb.rpc("mark_my_exam_seen", { p_upto: new Date(latest + 1).toISOString() }); }
+            return rep;
+        },
+        preview: !!isTeacherLoggedIn,   // 老師預覽：不能登記補考；學生本人才可以
+        makeupGate: () => examMakeupGate_(studentId)
+    }));
+}
+function resetExam_() {
+    examTeacherKey_ = examStudentKey_ = "";
+    stPane_ = "task";
+    ["teacherExamTab", "studentExamBox"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+}
+
 function renderStudentDashboard(student) {
     document.getElementById("studentDashboardName").innerText = student.name;
     document.getElementById("studentDashboardClass").innerText = [student.school, student.grade, student.className].filter(Boolean).join(' ');
@@ -5815,6 +6544,7 @@ function renderStudentDashboard(student) {
         subFilter.value = curSub || "all";
     }
 
+    renderStudentExam_(student.id);
     renderStudentDashboardContent();
 }
 
@@ -5904,11 +6634,14 @@ function renderStudentDashboardContentRaw_() {
         return true;
     });
 
-    // 排序：最上面是「老師審核後需重新送審」，接著未完成、待訂正，已完成的放在最下面（同一組維持原本順序）
-    const studentStatusRank = t => needsResubmit_(t) ? 0 : (t.teacherStatus === "已完成" ? 3 : (t.teacherStatus === "待訂正" ? 2 : 1));
+    // 排序：未完成的在上面、老師審核已完成的放在最下面；兩組各自依發布日期由早到晚（同日維持原本順序）
+    const studentStatusRank = t => (t.teacherStatus === "已完成" ? 1 : 0);
     filteredTasks = filteredTasks
         .map((t, i) => ({ t, i }))
-        .sort((a, b) => (studentStatusRank(a.t) - studentStatusRank(b.t)) || (a.i - b.i))
+        .sort((a, b) =>
+            (studentStatusRank(a.t) - studentStatusRank(b.t)) ||
+            String(a.t.date || "").localeCompare(String(b.t.date || "")) ||
+            (a.i - b.i))
         .map(x => x.t);
 
     const hwContainer = document.getElementById("homeworkListContainer");
@@ -6214,11 +6947,20 @@ function scheduleStudentPoll_() {
     }, STUDENT_SYNC_INTERVAL_MS + Math.random() * 5000);
 }
 
+let _studentPingTimer = null;
+function studentPing_() {
+    if (document.hidden || currentRole !== "student" || !loggedInStudentId) return;
+    gasPost_("ping", {}).catch(() => {});
+}
 function startStudentRealtimeSync() {
     if (studentRealtimeTimer) clearTimeout(studentRealtimeTimer);
     scheduleStudentPoll_();
+    // 讓老師端看得到誰正在上線（分頁在前景才回報，每 30 秒一次）
+    studentPing_();
+    if (_studentPingTimer) clearInterval(_studentPingTimer);
+    _studentPingTimer = setInterval(studentPing_, 30000);
     document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) pollStudentRealtimeData(); // 切回分頁時立刻同步一次
+        if (!document.hidden) { pollStudentRealtimeData(); studentPing_(); } // 切回分頁時立刻同步一次
     });
     // 還有勾了沒送出的項目就關閉/重整頁面時，提醒一下
     window.addEventListener("beforeunload", (e) => {
@@ -6252,20 +6994,70 @@ function toggleAdminLogin_() { prepTeacherLogin_(!window._adminLoginMode); docum
 /* 學生登入選單：姓名遮字（maskName_ 沿用正式版：第二個字改 O）、不顯示學校 */
 function loginStudentLabel_(s) { return [maskName_(s.name), s.grade].filter(Boolean).join(" "); }
 function fillLoginStudents_() {
-    const cid = document.getElementById("loginClassSelect").value;
-    const ids = new Set(((window.appData.classStudents) || []).filter(x => x.classId === cid).map(x => x.studentId));
-    const list = sortStudentsByGradeSchool_(window.appData.students.filter(s => ids.has(s.id)));
+    const r = window._loginRoster;
+    const list = r ? sortStudentsByGradeSchool_(r.students || []) : [];
     document.getElementById("loginStudentSelect").innerHTML = list.length
-        ? list.map(s => `<option value="${s.id}">${_esc(loginStudentLabel_(s))}</option>`).join("")
+        ? list.map(s => `<option value="${_esc(s.id)}">${_esc(loginStudentLabel_(s))}</option>`).join("")
         : `<option value="">（這個班還沒有學生）</option>`;
 }
-function openStudentLoginModal() {
-    const classes = (window.appData.classes) || [];
-    document.getElementById("loginClassSelect").innerHTML = classes.map(c => `<option value="${_esc(c.id)}">${_esc(c.name)}</option>`).join("");
+const LOGIN_CODE_KEY_ = "jx-class-code";
+function showLoginCodeError_(msg) {
+    const el = document.getElementById("loginCodeError");
+    el.innerText = msg || "";
+    el.classList.toggle("hidden", !msg);
+}
+function showLoginRoster_(r) {
+    window._loginRoster = r;
+    document.getElementById("loginClassName").innerText = (r.class && r.class.name) || "";
+    document.getElementById("loginCodeWrap").classList.add("hidden");
+    document.getElementById("loginClassInfo").classList.remove("hidden");
+    document.getElementById("loginStudentWrap").classList.remove("hidden");
     fillLoginStudents_();
+}
+function changeLoginClassCode_() {
+    window._loginRoster = null;
+    try { localStorage.removeItem(LOGIN_CODE_KEY_); } catch (_) {}
+    document.getElementById("loginStudentWrap").classList.add("hidden");
+    document.getElementById("loginClassInfo").classList.add("hidden");
+    document.getElementById("loginCodeWrap").classList.remove("hidden");
+    const inp = document.getElementById("loginClassCode");
+    inp.value = "";
+    showLoginCodeError_("");
+    setTimeout(() => inp.focus(), 50);
+}
+async function applyLoginClassCode_(silent) {
+    const code = String(document.getElementById("loginClassCode").value || "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) { if (!silent) showLoginCodeError_("請輸入 6 碼的班級代碼"); return false; }
+    showLoginCodeError_("");
+    showBusy_("確認班級中…");
+    try {
+        const r = await gasPost_("classRoster", { code: code });
+        if (r && r.ok) {
+            try { localStorage.setItem(LOGIN_CODE_KEY_, code); } catch (_) {}
+            showLoginRoster_(r);
+            return true;
+        }
+        try { localStorage.removeItem(LOGIN_CODE_KEY_); } catch (_) {}
+        showLoginCodeError_(r && r.reason === "locked" ? "輸入錯誤次數太多，請 10 分鐘後再試" : (silent ? "班級代碼已更新，請向老師拿新的代碼" : "班級代碼不正確"));
+        return false;
+    } catch (e) {
+        showLoginCodeError_("連線失敗，請檢查網路後再試一次");
+        return false;
+    } finally { hideBusy_(); }
+}
+function openStudentLoginModal() {
+    window._loginRoster = null;
+    document.getElementById("loginStudentWrap").classList.add("hidden");
+    document.getElementById("loginClassInfo").classList.add("hidden");
+    document.getElementById("loginCodeWrap").classList.remove("hidden");
+    document.getElementById("loginClassCode").value = "";
+    showLoginCodeError_("");
     document.getElementById("studentLoginPwdInput").value = "";
     document.getElementById("studentLoginError").classList.add("hidden");
     openModal("studentLoginModal");
+    let saved = "";
+    try { saved = localStorage.getItem(LOGIN_CODE_KEY_) || ""; } catch (_) {}
+    if (saved) { document.getElementById("loginClassCode").value = saved; applyLoginClassCode_(true); }
 }
 
 /* ----- 學生端：每個班一個分頁 ----- */
@@ -6302,6 +7094,7 @@ function renderStudentDashboardContent() {
     }
     try { renderStudentDashboardContentRaw_(); }
     finally { if (cid) { a.tasks = fullTasks; a.contactBook = fullCb; } }
+    if (window.renderGameCard_) window.renderGameCard_();
 }
 
 /* ----- 角色畫面掛勾（renderRoleView 內呼叫；回 true 代表已處理，不必再畫） ----- */
@@ -6410,8 +7203,8 @@ async function openAddExistingModal_() {
     document.getElementById("addExistingErr").classList.add("hidden");
     openModal("addExistingModal");
     try {
-        const pub = await sbGetPublic_();
-        window._allSchoolStudents = pub.students;
+        const pub = await sbGetSchoolIndex_();
+        window._allSchoolStudents = pub.students || [];
     } catch (e) { window._allSchoolStudents = []; }
     renderAddExisting_();
 }
@@ -6776,7 +7569,7 @@ function askChoice_(title, bodyHtml, buttons) {
 const _normName_ = s => String(s || "").replace(/\s+/g, "").toLowerCase();
 async function schoolStudentIndex_() {
     try {
-        const pub = await sbGetPublic_();
+        const pub = await sbGetSchoolIndex_();
         const clsName = Object.fromEntries((pub.classes || []).map(c => [c.id, c.name]));
         const inClasses = {};
         (pub.classStudents || []).forEach(x => { (inClasses[x.studentId] = inClasses[x.studentId] || []).push(clsName[x.classId] || "其他班"); });
@@ -6896,5 +7689,203 @@ function styleUserInfo_() {
     ["filterStudent", "filterTaskItem"].forEach(id => document.getElementById(id)?.addEventListener("change", syncQuickStudentSelect_));
 })();
     </script>
+
+    <script>
+/* ==================== 學生端：上線／下線即時通知老師（Supabase Presence） ==================== */
+(function () {
+    let chs = [], key = "";
+    function leave() { chs.forEach(c => { try { sb.removeChannel(c); } catch (_) {} }); chs = []; key = ""; }
+    async function watch() {
+        const isStu = typeof currentRole !== "undefined" && currentRole === "student" && typeof loggedInStudentId !== "undefined" && loggedInStudentId
+            && !(typeof isTeacherLoggedIn !== "undefined" && isTeacherLoggedIn) && !document.hidden;
+        if (!isStu) { if (chs.length) leave(); return; }
+        // 學生的班級在 classStudents（一位學生可以在好幾個班），每個班各加入一個頻道
+        const cls = [...new Set(((window.appData && window.appData.classStudents) || []).filter(x => x.studentId === loggedInStudentId).map(x => x.classId))].filter(Boolean).sort();
+        if (!cls.length) { if (chs.length) leave(); return; }
+        const k = cls.join(",") + "|" + loggedInStudentId;
+        if (chs.length && key === k) return;
+        leave(); key = k;
+        try { const { data } = await sb.auth.getSession(); if (data && data.session) await sb.realtime.setAuth(data.session.access_token); } catch (_) {}
+        const dbg = /[?&]dbg=1/.test(location.search), dbgLog = [];
+        const showDbg = () => { if (!dbg) return; let el = document.getElementById("jxDbg"); if (!el) { el = document.createElement("pre"); el.id = "jxDbg"; el.style.cssText = "position:fixed;left:4px;bottom:4px;z-index:99999;max-width:96vw;background:#000c;color:#0f0;font-size:11px;padding:6px;white-space:pre-wrap;margin:0"; document.body.appendChild(el); } el.textContent = dbgLog.join("\n"); };
+        dbgLog.push("學生 " + loggedInStudentId + " 班級 " + cls.join(",")); showDbg();
+        chs = cls.map(cid => {
+            const ch = sb.channel("jx-online:" + cid, { config: { private: true, presence: { key: String(loggedInStudentId) } } });
+            ch.subscribe(async (st, err) => {
+                dbgLog.push(cid + " 狀態 " + st + (err && err.message ? " " + err.message : "")); showDbg();
+                if (st === "SUBSCRIBED") { try { await gasPost_("ping", {}); } catch (_) {} try { const r = await ch.track({ at: Date.now() }); dbgLog.push("track 結果 " + r); } catch (e) { dbgLog.push("track 錯誤 " + (e && e.message)); } setTimeout(() => { dbgLog.push("頻道內 " + Object.keys(ch.presenceState()).join(",")); showDbg(); }, 2000); showDbg(); }
+                else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") { setTimeout(leave, 0); }   // 失敗就退出，3 秒後自動重新加入
+            });
+            return ch;
+        });
+    }
+    window.jxPresenceLeave_ = leave;
+    document.addEventListener("DOMContentLoaded", () => { setInterval(watch, 3000); watch(); });
+    document.addEventListener("visibilitychange", watch);
+    window.addEventListener("pagehide", leave);
+})();
+/* ==================== 老師端：右下角「正在上線的學生」 ==================== */
+(function () {
+    let box = null, listEl = null, countEl = null, collapsed = false, timer = null, busy = false;
+    let online = [], receivedAt = 0, lastFetch = 0;
+    // 即時通知（Supabase Presence）：學生上線／下線時立刻更新；連不上就退回定時查詢
+    let pch = null, pKey = "", pReady = false, pStatus = "未連線", present = new Set(), refreshTimer = null;
+    // 名單 = 資料庫認為在線的 + 頻道裡的；頻道通知「離開」的人，馬上拿掉（約 100 秒內不讓資料庫的舊紀錄再把他加回來）
+    const gone = new Map();
+    const nameOf = id => { const st = ((window.appData && window.appData.students) || []).find(x => String(x.id) === id); return st ? st.name : ""; };
+    const visibleList = () => {
+        const now = Date.now(), out = online.filter(o => { const g = gone.get(String(o.id)); return !(g && now - g < 100000); });
+        if (pReady && pch) {
+            const state = pch.presenceState();
+            present.forEach(id => { if (!out.some(o => String(o.id) === id)) { const m = (state[id] || [])[0] || {}, nm = nameOf(id); if (nm) out.push({ id, name: nm, seconds: m.at ? Math.max(0, Math.round((now - m.at) / 1000)) : 0, fixed: true }); } });
+        }
+        return out;
+    };
+
+    function fmt(sec) {
+        const m = Math.floor(sec / 60);
+        if (m < 1) return "剛上線";
+        if (m < 60) return m + " 分鐘";
+        return Math.floor(m / 60) + " 小時 " + (m % 60) + " 分";
+    }
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    function build() {
+        if (box) return;
+        box = document.createElement("div");
+        box.id = "onlineBox";
+        box.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:45;font-family:inherit;display:none;flex-direction:column;align-items:flex-end;gap:6px";
+        box.innerHTML =
+            '<div id="onlineList" style="display:none;min-width:190px;max-width:260px;max-height:50vh;overflow-y:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:8px 10px;font-size:12px;color:#334155"></div>' +
+            '<button id="onlineBtn" type="button" style="background:#059669;color:#fff;border:0;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer">🟢 <span id="onlineCount">0</span> 人在線<span id="onlineMode" style="font-weight:400;font-size:11px;margin-left:4px"></span></button>';
+        document.body.appendChild(box);
+        listEl = box.querySelector("#onlineList");
+        countEl = box.querySelector("#onlineCount");
+        box.querySelector("#onlineBtn").addEventListener("click", () => { collapsed = !collapsed; render(); });
+    }
+
+    function render() {
+        if (!box) return;
+        const shouldShow = typeof currentRole !== "undefined" && currentRole === "teacher" && typeof isTeacherLoggedIn !== "undefined" && isTeacherLoggedIn;
+        box.style.display = shouldShow ? "flex" : "none";
+        if (!shouldShow) return;
+        const extra = Math.max(0, Math.round((Date.now() - receivedAt) / 1000));
+        const vis = visibleList();
+        countEl.textContent = vis.length;
+        const bt = box.querySelector("#onlineBtn"); if (bt) { bt.title = "即時通知：" + (pReady ? "正常，頻道內 " + present.size + " 位學生" : pStatus); box.querySelector("#onlineMode").textContent = pReady ? "（即時 " + present.size + "）" : "（定時更新）"; }
+        // 有學生在線就直接列出來；老師按按鈕可以收起來，沒人在線時不顯示清單
+        const showList = vis.length > 0 && !collapsed;
+        listEl.style.display = showList ? "block" : "none";
+        if (!showList) return;
+        listEl.innerHTML = vis.length
+            ? '<div style="font-weight:700;margin-bottom:4px">目前在線的學生</div>' + vis.map(o =>
+                '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid #f1f5f9"><span>' + esc(o.name) + '</span><span style="color:#059669;font-weight:700;white-space:nowrap">' + fmt((o.seconds || 0) + (o.fixed ? 0 : extra)) + '</span></div>').join("")
+            : '<div style="color:#94a3b8">目前沒有學生在線上</div>';
+    }
+
+    async function poll() {
+        const isT = typeof currentRole !== "undefined" && currentRole === "teacher" && typeof isTeacherLoggedIn !== "undefined" && isTeacherLoggedIn;
+        build();
+        if (!isT) { render(); return; }
+        if (busy || document.hidden) return;
+        busy = true;
+        try {
+            const r = await gasPost_("online", {});
+            if (r && r.status === "success") { online = r.list || []; receivedAt = Date.now(); lastFetch = receivedAt; }
+        } catch (_) { /* 讀不到就維持上一次的畫面 */ }
+        finally { busy = false; render(); }
+    }
+
+    function leaveP() { if (pch) { try { sb.removeChannel(pch); } catch (_) {} } pch = null; pKey = ""; pReady = false; present = new Set(); }
+    function syncP() {
+        const prev = present;
+        present = new Set(Object.keys(pch.presenceState() || {}).filter(k => !k.startsWith("teacher-")));
+        prev.forEach(id => { if (!present.has(id)) gone.set(id, Date.now()); });
+        present.forEach(id => gone.delete(id));
+        // 有人上線但名單裡還沒有他 → 立刻重新讀一次（取得姓名和上線時間）
+        if ([...present].some(id => !online.some(o => String(o.id) === id))) {
+            clearTimeout(refreshTimer); refreshTimer = setTimeout(poll, 700);
+        }
+        render();
+    }
+    async function authRt() { try { const { data } = await sb.auth.getSession(); if (data && data.session) await sb.realtime.setAuth(data.session.access_token); } catch (_) {} }
+    let joining = false;
+    async function watchP() {
+        const isT = typeof currentRole !== "undefined" && currentRole === "teacher" && typeof isTeacherLoggedIn !== "undefined" && isTeacherLoggedIn;
+        const cid = isT && window.appData && window.appData.me ? window.appData.me.classId : "";
+        if (!cid) { if (pch) leaveP(); return; }
+        if ((pch && pKey === cid) || joining) return;
+        joining = true;
+        leaveP(); pKey = cid;
+        await authRt();   // 私有頻道要用登入後的憑證，先設定好再加入
+        joining = false;
+        try {
+            pch = sb.channel("jx-online:" + cid, { config: { private: true, presence: { key: "teacher-" + Math.random().toString(36).slice(2) } } });
+            pch.on("presence", { event: "sync" }, syncP)
+               .subscribe((st, err) => { pStatus = st + (err && err.message ? "：" + err.message : ""); if (st === "SUBSCRIBED") { pReady = true; syncP(); poll(); } else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") { pReady = false; console.warn("在線頻道", pStatus); leaveP(); render(); } });
+        } catch (_) { pReady = false; }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        build();
+        poll();
+        watchP(); setInterval(watchP, 3000);
+        // 即時通知正常時，每 60 秒才補查一次；沒有即時通知時維持 20 秒
+        timer = setInterval(() => { if (!pReady || Date.now() - lastFetch > 55000) poll(); }, 20000);
+        setInterval(render, 30000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+    });
+})();
+    </script>
+
+    <script>
+/* ==================== 班級代碼：老師看自己班、管理者看全部 ==================== */
+async function openClassCodeModal_() {
+    let box = document.getElementById("classCodeModal");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "classCodeModal";
+        box.className = "fixed inset-0 z-[10001] flex items-center justify-center bg-slate-900/50 p-4";
+        box.innerHTML = '<div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-3 max-h-[85vh] overflow-y-auto">' +
+            '<div class="flex items-center justify-between"><h3 class="font-bold text-slate-800">學生登入班級代碼</h3><button type="button" id="classCodeClose" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button></div>' +
+            '<p class="text-xs text-slate-500">請把代碼告訴學生。學生第一次登入輸入一次，同一支手機之後會自動記住。</p>' +
+            '<div id="classCodeBody" class="space-y-2 text-sm"></div></div>';
+        document.body.appendChild(box);
+        box.addEventListener("click", e => { if (e.target === box) box.classList.add("hidden"); });
+        box.querySelector("#classCodeClose").addEventListener("click", () => box.classList.add("hidden"));
+    }
+    box.classList.remove("hidden");
+    await refreshClassCodes_();
+}
+async function refreshClassCodes_(res) {
+    const body = document.getElementById("classCodeBody");
+    try {
+        if (!res) { body.innerHTML = '<div class="text-slate-400 text-center py-3">讀取中…</div>'; res = await gasPost_("classCode", { op: "get" }); }
+        const list = (res && res.list) || [];
+        body.innerHTML = list.length ? list.map(c =>
+            '<div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">' +
+            '<div><div class="text-xs text-slate-500">' + _esc(c.name) + '</div><div class="text-2xl font-bold tracking-widest font-mono text-slate-800">' + _esc(c.code) + '</div></div>' +
+            '<div class="flex flex-col gap-1">' +
+            '<button type="button" data-copy="' + _esc(c.code) + '" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">複製</button>' +
+            '<button type="button" data-reset="' + _esc(c.id) + '" data-name="' + _esc(c.name) + '" class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-lg">重設</button>' +
+            '</div></div>').join("") : '<div class="text-slate-400 text-center py-3">目前沒有班級</div>';
+        body.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+            try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "已複製"; setTimeout(() => b.textContent = "複製", 1500); } catch (_) { alert("請手動記下代碼：" + b.dataset.copy); }
+        });
+        body.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+            if (!confirm("確定要重設「" + b.dataset.name + "」的班級代碼嗎？\n\n舊代碼會馬上失效。已經登入的學生不受影響，但新的手機或清除過資料的手機，要輸入新代碼才能登入。")) return;
+            b.disabled = true;
+            try {
+                const r = await gasPost_("classCode", { op: "reset", classId: b.dataset.reset });
+                if (!r || r.status !== "success") throw new Error((r && r.message) || "重設失敗");
+                await refreshClassCodes_();
+            } catch (e) { alert("重設失敗：" + (e.message || e)); b.disabled = false; }
+        });
+    } catch (e) {
+        body.innerHTML = '<div class="text-rose-500 text-center py-3">讀取失敗：' + _esc(e.message || e) + '</div>';
+    }
+}
+    </script>
+<script src="game.js"></script>
 </body>
 </html>

@@ -3,10 +3,19 @@
     const GEAR = [[1, "shoes", "鞋子"], [2, "weapon", "武器"], [3, "top", "上衣"], [4, "pants", "下身"], [5, "hat", "帽子"], [6, "gloves", "手套"], [7, "cape", "披風"], [15, "face", "臉飾"]];
     const JOBS = [["sword", "劍士"], ["mage", "法師"], ["archer", "弓箭手"], ["thief", "盜賊"], ["pirate", "海盜"], ["support", "支援者"]];
     const art = (n, cls) => `<img src="assets/game/${n}.png" alt="" class="${cls}" style="image-rendering:pixelated">`;
-    const MONSTERS = ["小青龍", "獨眼泡泡", "紅帽菇菇", "藍海章魚", "青苔石巨人", "火尾狐", "企鵝王", "魔法幽靈"];
+    const MONSTERS = ["小青龍", "獨眼泡泡", "紅帽菇菇", "藍海章魚", "青苔石巨人", "火尾狐", "企鵝王", "魔法幽靈",
+        "紅蟹騎士", "河豚球球", "珊瑚海龜", "圍巾雪人", "小白熊", "雪鴞博士", "紫翼蝙蝠", "南瓜怪"];
+    // 主題：[名稱, 集滿稱號, 怪物編號]。打王順序照這裡排，一個主題約打 4 週
+    const THEMES = [
+        ["🌲 森林冒險", "森林守護者", [2, 4, 5, 0]],
+        ["🌊 海洋祕境", "海洋探險家", [3, 8, 9, 10]],
+        ["❄️ 冰雪王國", "冰雪勇士", [6, 11, 12, 13]],
+        ["🌙 暗夜城堡", "暗夜獵人", [1, 14, 15, 7]]
+    ];
+    const ORDER = THEMES.flatMap(t => t[2]);
     const PRIZES = [[3, "prize-star", "見習勇者", "星星徽章"], [6, "prize-mask", "怪物獵人", "神祕面具"], [10, "prize-cape", "傳說英雄", "黃金披風"]];
     const NEED = 20, WEEK_MAX = 10;   // 20 片開一隻；每個寶箱最多 10 片
-    const monsterOf = week => Math.floor(Date.parse(week) / 6048e5) % MONSTERS.length;
+    const monsterOf = week => ORDER[Math.floor(Date.parse(week) / 6048e5) % ORDER.length];
     let lastKey = "", lastAt = 0, busy = false;
 
     window.renderGameCard_ = async function (force) {
@@ -38,7 +47,7 @@
             shards += Math.min(c.hits, WEEK_MAX);
             while (shards >= NEED && open < MONSTERS.length) {
                 let i = monsterOf(c.week);
-                while (got[i]) i = (i + 1) % MONSTERS.length;
+                while (got[i]) i = ORDER[(ORDER.indexOf(i) + 1) % ORDER.length];
                 got[i] = true; open++; shards -= NEED;
             }
         });
@@ -48,7 +57,13 @@
             <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　領寶箱時，那週打幾下拿幾片（最多 ${WEEK_MAX}）</p>`;
         const title = PRIZES.filter(p => d.trophies >= p[0]).pop();
         const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑 ${open}/${MONSTERS.length}</p>${shardBar}
-            <div class="grid grid-cols-4 gap-1">${MONSTERS.map((n, i) => `<div class="rounded-lg border border-slate-100 p-1 text-center">${art("mon-" + i, "h-10 mx-auto object-contain" + (got[i] ? "" : " brightness-0 opacity-20"))}<div class="text-[10px] text-slate-500">${got[i] ? n : "？？？"}</div></div>`).join("")}</div></div>
+            ${THEMES.map(([name, title, ids]) => {
+                const n = ids.filter(i => got[i]).length;
+                const now = ids.includes(monsterOf((d.weeks || [])[0]?.weekStart || Date.now()));
+                return `<details class="rounded-lg border ${n === ids.length ? "border-amber-400 bg-amber-50" : "border-slate-200"} p-1.5 mb-1"${now ? " open" : ""}>
+                    <summary class="text-[11px] font-bold text-slate-600 cursor-pointer">${name}　${n}/${ids.length}${n === ids.length ? `　🏅${title}` : ""}</summary>
+                    <div class="grid grid-cols-4 gap-1 mt-1">${ids.map(i => `<div class="rounded-lg border border-slate-100 p-1 text-center">${art("mon-" + i, "h-10 mx-auto object-contain" + (got[i] ? "" : " brightness-0 opacity-20"))}<div class="text-[10px] text-slate-500">${got[i] ? MONSTERS[i] : "？？？"}</div></div>`).join("")}</div></details>`;
+            }).join("")}</div>
             <div><p class="text-[11px] font-bold text-slate-600 mb-1">寶箱累積獎勵</p>
             <div class="grid grid-cols-3 gap-1">${PRIZES.map(([need, img, t, item]) => `<div class="rounded-lg border p-1 text-center ${d.trophies >= need ? "border-amber-400 bg-amber-50" : "border-slate-100 opacity-40 grayscale"}">${art(img, "h-8 mx-auto object-contain")}<div class="text-[10px] font-bold text-slate-600">${item}</div><div class="text-[10px] text-slate-500">${d.trophies >= need ? "稱號：" + t : need + " 個寶箱"}</div></div>`).join("")}</div></div>`;
         let pick = "";

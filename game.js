@@ -108,7 +108,7 @@
         }
         const hero = `<div class="rounded-xl bg-gradient-to-b from-sky-100 to-lime-100 p-3 text-center">
             ${art(d.job ? "job-" + d.job : "novice-" + look, "h-28 mx-auto object-contain")}
-            <p class="text-xs font-bold text-slate-700 mt-1">${title ? "【" + title[2] + "】" : ""}${jobName}</p>
+            ${title ? `<p class="text-xs font-bold text-slate-700 mt-1">【${title[2]}】</p>` : ""}
             ${!d.job && mine ? `<div class="flex justify-center gap-2 mt-1">${[["boy", "男生"], ["girl", "女生"]].map(([k, n]) => `<button type="button" data-look="${k}" class="gameLook text-[11px] px-3 py-1 rounded-full ${look === k ? "bg-indigo-600 text-white" : "bg-white text-slate-600"}">${n}</button>`).join("")}</div>` : ""}</div>`;
         const weeks = d.weeks.map((w, i) => {
             if (i === 1 && !(w.open && w.hp)) return "";
@@ -132,7 +132,7 @@
         if (box.parentElement !== document.body) document.body.appendChild(box);
         box.className = "fixed inset-0 z-[9000] bg-slate-900/60 overflow-y-auto p-3";
         box.innerHTML = `<div class="bg-white rounded-xl p-3 sm:p-4 shadow-xl space-y-3 max-w-md mx-auto">
-            <div class="flex justify-between items-center gap-2"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ 職業 Lv.${d.level}</h3><span class="ml-auto text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span><button type="button" class="gameClose w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button></div>
+            <div class="flex justify-between items-center gap-2"><h3 class="font-bold text-slate-800 text-sm sm:text-base">⚔️ ${jobName} Lv.${d.level}</h3><span class="ml-auto text-xs font-bold text-amber-600">🎁 寶箱 ${d.trophies}</span><button type="button" class="gameClose w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button></div>
             ${hero}
             <div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${into}%"></div></div><p class="text-[10px] text-slate-500 mt-1">再 ${d.xpNeed - d.xpInto} 經驗值升級</p></div>
             <div class="rounded-lg bg-amber-50 border border-amber-200 px-2 py-1.5 text-[11px] text-amber-700">${(() => {

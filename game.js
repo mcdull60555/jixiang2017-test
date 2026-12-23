@@ -92,7 +92,7 @@
             else if (w.canClaim) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
             else if (locked) foot = `<span class="text-rose-600 font-bold">🔒 寶箱鎖住了：先把拖欠的項目補完</span>`;
             else if (!w.mine) foot = `<span class="text-slate-500">至少完成 1 項，才能分寶箱</span>`;
-            else if (left) foot = `<span class="text-slate-500">打倒後，週五到下週三可以領寶箱</span>`;
+            else if (left) foot = `<span class="text-slate-500">打倒後，週五到下週二可以領寶箱</span>`;
             else foot = `<span class="text-slate-500">王倒下了！週五開放領寶箱</span>`;
             return `<div class="border border-slate-200 rounded-xl p-3 space-y-2">
                 <div class="flex justify-between text-xs font-bold text-slate-700"><span>${i ? "上週" : "本週"}全班打王：${MONSTERS[boss]}</span><span>${left ? `血量 ${left}/${w.hp}` : "已打倒"}</span></div>

@@ -55,4 +55,35 @@
             window.renderGameCard_(true);
         });
     }
+
+    /* 老師端：上週 KPI 發點名單 */
+    let pBusy = false, pAt = 0;
+    window.renderPointsCard_ = async function () {
+        const box = document.getElementById("pointsCard");
+        if (!box || !isTeacherLoggedIn || pBusy || Date.now() - pAt < 3000) return;
+        pBusy = true;
+        const { data, error } = await sb.rpc("game_points_list");
+        pBusy = false; pAt = Date.now();
+        if (error) { box.classList.add("hidden"); console.warn("game_points_list", error.message); return; }
+        drawPoints(box, data);
+    };
+
+    function drawPoints(box, d) {
+        const rows = d.list.map(r => `
+            <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
+                <div><p class="font-bold text-slate-800">${["🥇", "🥈", "🥉"][r.rank - 1] || ""} ${escHtml_(r.name)}
+                    <span class="font-normal text-slate-500">${r.done}/${r.total}</span></p>
+                    <p class="${r.base ? "text-emerald-700" : "text-slate-400"}">${r.base ? `${r.base} 點${r.bonus ? ` ＋ 分組 ${r.bonus} 點` : ""}` : "未達 100%"}${r.oldOverdue ? `<span class="text-rose-600">・另有更早的欠項 ${r.oldOverdue} 項</span>` : ""}</p></div>
+                ${r.base ? `<button type="button" data-id="${escHtml_(r.id)}" data-given="${r.given ? 1 : ""}" class="givePts shrink-0 px-3 py-1.5 rounded-lg font-bold ${r.given ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"}">${r.given ? "✓ 已發（取消）" : "發放"}</button>` : ""}
+            </div>`).join("");
+        box.classList.remove("hidden");
+        box.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base">🎟️ 上週發點名單（${escHtml_(d.weekStart.slice(5))} 起）</h3>`
+            + (rows || `<p class="text-xs text-slate-500">上週沒有派發項目</p>`);
+        box.querySelectorAll(".givePts").forEach(b => b.onclick = async () => {
+            b.disabled = true;
+            const { data, error } = await sb.rpc("game_points_give", { p_student_id: b.dataset.id, p_week: d.weekStart, p_given: !b.dataset.given });
+            if (error) { alert("儲存失敗：" + error.message); b.disabled = false; return; }
+            drawPoints(box, data);
+        });
+    }
 })();

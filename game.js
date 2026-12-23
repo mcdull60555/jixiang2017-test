@@ -19,7 +19,7 @@
     const ORDER = THEMES.flatMap(t => t[2]);
     const PRIZES = [[3, "prize-star", "見習勇者", "星星徽章"], [6, "prize-mask", "怪物獵人", "神祕面具"], [10, "prize-cape", "傳說英雄", "黃金披風"]];
     const NEED = 20, WEEK_MAX = 10;   // 20 片開一隻；碎片按那週完成率給，全部完成 10 片
-    const shardsOf = c => c && c.total ? Math.round(WEEK_MAX * c.done / c.total) : 0;
+    const shardsOf = c => c && c.shards != null ? c.shards : c && c.total ? Math.round(WEEK_MAX * c.done / c.total) : 0;
     const MULTS = [[15, 1.3], [10, 1.2], [5, 1.1]];   // 要跟 sql/phase_s_balance.sql 的 game_mult 一致
     const monsterOf = week => ORDER[Math.floor(Date.parse(week) / 6048e5) % ORDER.length];
     let lastKey = "", lastAt = 0, busy = false, openSid = null, asked = null;   // openSid＝目前打開角色視窗的學生
@@ -92,7 +92,7 @@
         const full = open >= MONSTERS.length;
         const shardBar = full ? `<p class="text-[11px] text-emerald-600 font-bold mb-1">圖鑑全部收集完成！</p>` : `
             <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${Math.min(shards / NEED, 1) * 100}%"></div></div>
-            <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　領寶箱時按那週完成率給，全部完成 ${WEEK_MAX} 片</p>`;
+            <p class="text-[10px] text-slate-500 mt-1 mb-1">碎片 ${shards}/${NEED}　打倒王按自己完成率給，沒打倒按貢獻給</p>`;
         const title = PRIZES.filter(p => d.trophies >= p[0]).pop();
         const book = `<div><p class="text-[11px] font-bold text-slate-600 mb-1">怪物圖鑑　已收集 ${open} 隻</p>${shardBar}
             ${THEMES.map(([name, title, ids], t) => {
@@ -121,16 +121,17 @@
             const left = Math.max(w.hp - w.damage, 0), boss = monsterOf(w.weekStart);
             let foot;
             if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 已領取 ${shardsOf((d.cards || []).find(c => c.week === w.weekStart))} 片碎片</span>`;
+            else if (w.canClaim && !w.win) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-sky-500 text-white font-bold px-4 py-2 rounded-lg">🎒 領參戰獎勵</button>`;
             else if (w.canClaim) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
             else if (locked) foot = `<span class="text-rose-600 font-bold">🔒 寶箱鎖住了：先把拖欠的項目補完</span>`;
             else if (!w.mine) foot = `<span class="text-slate-500">至少完成 1 項，才能分寶箱</span>`;
-            else if (left) foot = `<span class="text-slate-500">打倒後，週五到下週二可以領寶箱</span>`;
+            else if (left) foot = `<span class="text-slate-500">沒打倒也有獎勵，下週一、二領</span>`;
             else foot = `<span class="text-slate-500">王倒下了！週五開放領寶箱</span>`;
             return `<div class="border border-slate-200 rounded-xl p-3 space-y-2">
-                <div class="flex justify-between text-xs font-bold text-slate-700"><span>${i ? "上週" : "本週"}全班打王：${MONSTERS[boss]}</span><span>${left ? `血量 ${left}/${w.hp}` : "已打倒"}</span></div>
+                <div class="flex justify-between text-xs font-bold text-slate-700"><span>${i ? "上週" : "本週"}全班打王：${MONSTERS[boss]}</span><span>${!left ? "已打倒" : left > 70 ? "精神飽滿" : left > 30 ? "受傷了" : "快倒了！"}</span></div>
                 ${art("mon-" + boss, "h-16 mx-auto object-contain" + (left ? "" : " grayscale opacity-50"))}
                 <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-rose-500" style="width:${left / w.hp * 100}%"></div></div>
-                <div class="flex justify-between items-center gap-2 text-xs"><span class="text-slate-500">你打了 ${w.mine} 下</span>${foot}</div></div>`;
+                <div class="flex justify-between items-center gap-2 text-xs"><span class="text-slate-500">你的貢獻 ${w.share}%</span>${foot}</div></div>`;
         }).join("");
         const list = locked ? `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700"><p class="font-bold">拖欠中 ${d.overdue.length} 項</p>${d.overdue.slice(0, 5).map(t =>
             `<p>・${escHtml_(t.date.slice(5))} ${escHtml_(t.subject)} ${escHtml_(t.title)}${t.status === "待訂正" ? "（待訂正）" : ""}</p>`).join("")}${d.overdue.length > 5 ? "<p>…</p>" : ""}</div>` : "";

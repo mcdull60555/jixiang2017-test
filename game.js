@@ -121,11 +121,11 @@
             const left = Math.max(w.hp - w.damage, 0), boss = monsterOf(w.weekStart);
             let foot;
             if (w.claimed) foot = `<span class="text-emerald-600 font-bold">✅ 已領取 ${shardsOf((d.cards || []).find(c => c.week === w.weekStart))} 片碎片</span>`;
-            else if (w.canClaim && !w.win) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-sky-500 text-white font-bold px-4 py-2 rounded-lg">🎒 領參戰獎勵</button>`;
+            else if (w.canClaim && !w.win) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
             else if (w.canClaim) foot = `<button type="button" data-week="${w.weekStart}" class="gameClaim bg-amber-500 text-white font-bold px-4 py-2 rounded-lg">🎁 領取寶箱</button>`;
             else if (locked) foot = `<span class="text-rose-600 font-bold">🔒 寶箱鎖住了：先把拖欠的項目補完</span>`;
             else if (!w.mine) foot = `<span class="text-slate-500">至少完成 1 項，才能分寶箱</span>`;
-            else if (left) foot = `<span class="text-slate-500">沒打倒也有獎勵，下週一、二領</span>`;
+            else if (left) foot = `<span class="text-slate-500">沒打倒也有寶箱，下週一、二領</span>`;
             else foot = `<span class="text-slate-500">王倒下了！週五開放領寶箱</span>`;
             return `<div class="border border-slate-200 rounded-xl p-3 space-y-2">
                 <div class="flex justify-between text-xs font-bold text-slate-700"><span>${i ? "上週" : "本週"}全班打王：${MONSTERS[boss]}</span><span>${!left ? "已打倒" : left > 70 ? "精神飽滿" : left > 30 ? "受傷了" : "快倒了！"}</span></div>

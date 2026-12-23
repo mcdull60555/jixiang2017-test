@@ -1,6 +1,6 @@
 -- 冒險模式：攻擊力依等級與本週完成項數變動；王沒打倒時依貢獻給碎片
 alter table public.game_claims add column if not exists win boolean not null default true;
-alter table public.game_claims add column if not exists shards int;   -- 只有王沒打倒的獎勵會存
+alter table public.game_claims add column if not exists shards int;   -- 王沒打倒的寶箱依貢獻決定片數
 
 -- 王的血量與傷害。每一下 = 10 × 等級加成 × 連擊加成 × 浮動(0.85~1.15)
 create or replace function private.game_boss(p_sid text, p_class text, w date, v_today date,
@@ -33,7 +33,7 @@ declare
   v_today date := private.game_day(p_now);
   v_mon date := v_today - (extract(isodow from v_today)::int - 1);
   v_xp int; v_overdue jsonb; v_weeks jsonb := '[]'; w date; b record;
-  v_claimed boolean; v_open boolean; v_win boolean; v_late boolean; v_cons int; v_done int; v_all int; v_ok boolean;
+  v_claimed boolean; v_open boolean; v_win boolean; v_late boolean; v_cons int; v_ok boolean;
 begin
   select coalesce(sum(least(x, 60)), 0) into v_xp from (
     select sum(10 + case when on_time then 5 else 0 end) x from public.game_tasks
@@ -47,16 +47,13 @@ begin
   v_ok := jsonb_array_length(v_overdue) = 0;
   foreach w in array array[v_mon, v_mon - 7] loop
     select * into b from private.game_boss(p_sid, p_class, w, v_today);
-    select count(*) filter (where done), count(*) into v_done, v_all from public.game_tasks
-     where student_id = p_sid and class_id = p_class and date between w and w + 6;
     v_claimed := exists (select 1 from public.game_claims where student_id = p_sid and class_id = p_class and week_start = w);
     v_open := v_today between w + 4 and w + 8;
     v_late := v_today between w + 7 and w + 8;   -- 沒打倒的獎勵：下週一、二才開放，避免提早領走
     v_win := b.hp > 0 and b.dmg >= b.hp;
-    -- 照實際傷害比例：10 片 ×（自己傷害 × 人數 / 王血量），最多 8 片，也不超過打倒時可拿的片數
+    -- 只看貢獻：10 片 ×（自己傷害 × 人數 / 王血量），最少 1、最多 8 片，跟完成幾項無關
     v_cons := case when b.mine > 0 and not v_win then greatest(1, least(
-        round(10 * b.mine * b.people / b.hp)::int, 8,
-        round(10.0 * v_done / greatest(v_all, 1))::int)) else 0 end;
+        round(10 * b.mine * b.people / b.hp)::int, 8)) else 0 end;
     v_weeks := v_weeks || jsonb_build_object('weekStart', w,
       'hp', case when b.hp > 0 then 100 else 0 end,                      -- 只給百分比，不給實際數字
       'damage', case when v_win then 100 when b.hp > 0 then least(floor(100 * b.dmg / b.hp), 99) else 0 end,
@@ -68,7 +65,7 @@ begin
     'xpInto', v_xp - private.game_need(private.game_level(v_xp)),
     'xpNeed', private.game_need(private.game_level(v_xp) + 1) - private.game_need(private.game_level(v_xp)),
     'overdue', v_overdue, 'weeks', v_weeks,
-    'trophies', (select count(*) from public.game_claims where student_id = p_sid and win));
+    'trophies', (select count(*) from public.game_claims where student_id = p_sid));
 end $$;
 
 create or replace function public.game_claim(p_class text, p_week date)
@@ -82,7 +79,9 @@ begin
   if v_w is null then raise exception '目前還不能領取'; end if;
   v_win := (v_w->>'win')::boolean;
   insert into public.game_claims (student_id, class_id, week_start, mult, win, shards)
-  values (v_sid, p_class, p_week, case when v_win then private.game_mult((v_state->>'level')::int) else 1 end,
+  values (v_sid, p_class, p_week, -- 沒打倒：加乘依碎片片數打折（10 片＝完整加乘）
+          case when v_win then private.game_mult((v_state->>'level')::int)
+               else round(1 + (private.game_mult((v_state->>'level')::int) - 1) * (v_w->>'consolation')::int / 10, 2) end,
           v_win, case when v_win then null else (v_w->>'consolation')::int end) on conflict do nothing;
   return public.game_state(v_sid, p_class);
 end $$;
